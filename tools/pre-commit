@@ -1,0 +1,3 @@
+#!/bin/sh
+node tools/check.mjs --staged || exit 1
+node tools/files.mjs >/dev/null && git add core/*/files.json
