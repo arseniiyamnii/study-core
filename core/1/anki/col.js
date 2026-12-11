@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 import { pb, pbStr, pbInt, pbFloat, pbFloats, pbPatchInts } from './proto.js';
 import { answerFsrs, answerSm2 } from './sched.js';
 
@@ -75,7 +76,7 @@ export function renderTemplate(fmt, ctx, side) {
       else if (f === 'cloze') v = clozeText(v, ctx.cloze, side === 'a');
       else if (f === 'type') v = '';
       else if (f === 'furigana' || f === 'kana' || f === 'kanji') v = furigana(v, f);
-      else if (f === 'hint') v = v ? `<details class="hint"><summary>Подсказка</summary>${v}</details>` : '';
+      else if (f === 'hint') v = v ? `<details class="hint"><summary>${tt('ankiCol.furigana.podskazka')}</summary>${v}</details>` : '';
       else if (f.startsWith('tts')) v = '';
     }
     return v;
@@ -265,9 +266,9 @@ export class Col {
   async normalSync(client, log = () => {}) {
     const local = this.meta;
     const remote = await client.meta();
-    if (!remote.cont) throw new Error(remote.msg || 'Сервер отказал в синхронизации');
-    if (remote.mod === local.mod) { log('без изменений'); return { kind: 'none', msg: remote.msg }; }
-    if (remote.scm !== local.scm) throw new NeedFullSync(remote.empty ? 'на сервере пусто' : 'коллекция на сервере заменена целиком');
+    if (!remote.cont) throw new Error(remote.msg || tt('ankiCol.furigana.serverOtkazalVSinhronizatsii'));
+    if (remote.mod === local.mod) { log(tt('ankiCol.furigana.bezIzmeneniy')); return { kind: 'none', msg: remote.msg }; }
+    if (remote.scm !== local.scm) throw new NeedFullSync(remote.empty ? tt('ankiCol.furigana.naServerePusto') : tt('ankiCol.furigana.kollektsiyaNaServereZamenena'));
     const lnewer = local.mod > remote.mod;
     const susn = remote.usn;
     this.run('begin');
@@ -277,15 +278,15 @@ export class Col {
       for (const g of this.all('select oid, type from graves where usn=-1')) [lg.cards, lg.notes, lg.decks][g.type].push(g.oid);
       this.run('update graves set usn=? where usn=-1', [susn]);
       if (lg.cards.length + lg.notes.length + lg.decks.length) await client.applyGraves(lg);
-      if (rg.decks.length) throw new NeedFullSync('на сервере удалены колоды');
+      if (rg.decks.length) throw new NeedFullSync(tt('ankiCol.furigana.naServereUdalenyKolody'));
       for (const id of rg.notes) { this.run('delete from notes where id=?', [+id]); this.run('insert or ignore into graves values (?, 1, ?)', [+id, susn]); }
       for (const id of rg.cards) { this.run('delete from cards where id=?', [+id]); this.run('insert or ignore into graves values (?, 0, ?)', [+id, susn]); }
-      log(`удалений: ↑${lg.cards.length + lg.notes.length} ↓${rg.cards.length + rg.notes.length}`);
+      log(`${tt('ankiCol.furigana.udaleniy', { v: lg.cards.length + lg.notes.length, v2: rg.cards.length + rg.notes.length })}`);
 
-      if (this.val('select (select count() from decks where usn=-1)+(select count() from notetypes where usn=-1)+(select count() from deck_config where usn=-1)')) throw new NeedFullSync('локально изменены колоды или типы записей');
+      if (this.val('select (select count() from decks where usn=-1)+(select count() from notetypes where usn=-1)+(select count() from deck_config where usn=-1)')) throw new NeedFullSync(tt('ankiCol.furigana.lokalnoIzmenenyKolodyIli'));
       const tags = this.all('select tag from tags where usn=-1').map((r) => r.tag);
       const rc = await client.applyChanges({ models: [], decks: [[], []], tags });
-      if (rc.models.length || rc.decks[1].length) throw new NeedFullSync('на сервере изменены типы записей или настройки колод');
+      if (rc.models.length || rc.decks[1].length) throw new NeedFullSync(tt('ankiCol.furigana.naServereIzmenenyTipy'));
       for (const d of rc.decks[0]) this.mergeDeck(d);
       for (const t of rc.tags) this.run('insert or replace into tags (tag, usn, collapsed, config) values (?, ?, 0, null)', [t, susn]);
       this.run('update tags set usn=? where usn=-1', [susn]);
@@ -302,7 +303,7 @@ export class Col {
           const ex = this.one('select usn, mod from notes where id=?', [n[0]]);
           if (!ex || ex.usn !== -1 || ex.mod < n[3]) {
             const nt = this.notetype(n[2]);
-            if (!nt) throw new NeedFullSync('пришла запись незнакомого типа');
+            if (!nt) throw new NeedFullSync(tt('ankiCol.furigana.prishlaZapisNeznakomogoTipa'));
             const { sfld, csum } = await sortAndCsum(n[6].split('\x1f'), nt.sortIdx);
             this.run('insert or replace into notes values (?,?,?,?,?,?,?,?,?,?,?)', [n[0], n[1], n[2], n[3], n[4], n[5], n[6], sfld, csum, n[9], n[10]]);
           }
@@ -336,11 +337,11 @@ export class Col {
         sent += take.revlog.length + take.cards.length + take.notes.length;
         if (done) break;
       }
-      log(`получено ${got}, отправлено ${sent}`);
+      log(`${tt('ankiCol.furigana.poluchenoOtpravleno', { got, sent })}`);
 
       const cnt = (t) => this.val(`select count() from ${t}`);
       const sc = await client.sanityCheck([[0, 0, 0], cnt('cards'), cnt('notes'), cnt('revlog'), cnt('graves'), cnt('notetypes'), cnt('decks'), cnt('deck_config')]);
-      if (sc.status !== 'ok') throw new NeedFullSync('проверка целостности не сошлась с сервером');
+      if (sc.status !== 'ok') throw new NeedFullSync(tt('ankiCol.furigana.proverkaTselostnostiNeSoshlas'));
       const mod = await client.finish();
       this.run('update col set ls=?, usn=?, mod=?', [mod, susn + 1, mod]);
       this.run('commit');
@@ -357,11 +358,11 @@ export class Col {
 
   mergeDeck(d) {
     const ex = this.one('select name, mtime_secs, common, kind from decks where id=?', [d.id]);
-    if (!ex || d.dyn) throw new NeedFullSync('на сервере новая или фильтрованная колода');
+    if (!ex || d.dyn) throw new NeedFullSync(tt('ankiCol.furigana.naServereNovayaIli'));
     if (ex.mtime_secs > d.mod) return;
     const kind = pb(ex.kind);
     const confId = kind[1] ? pbInt(pb(kind[1][0]), 1, 1) : 0;
-    if (confId !== d.conf) throw new NeedFullSync('у колоды сменились настройки');
+    if (confId !== d.conf) throw new NeedFullSync(tt('ankiCol.furigana.uKolodySmenilisNastroyki'));
     const common = pbPatchInts(ex.common, {
       1: d.collapsed ? 1 : 0, 2: d.browserCollapsed ? 1 : 0,
       3: d.newToday[0], 4: d.newToday[1], 5: d.revToday[1], 6: d.lrnToday[1], 7: d.timeToday[1],

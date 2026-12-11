@@ -1,3 +1,4 @@
+import { t as tt } from './i18n.js';
 import { course } from './ctx.js';
 const plugins = () => globalThis.Capacitor?.Plugins || {};
 
@@ -11,7 +12,7 @@ export const widgetUpdate = (data) => (canWidget() ? plugins().Widget.update({ d
 
 export async function recognize(lang = 'el-GR') {
   const s = speech();
-  if (!s?.recognize) throw new Error('Распознавание речи есть только в приложении');
+  if (!s?.recognize) throw new Error(tt('native.widgetUpdate.raspoznavanieRechiEstTolko'));
   const r = await s.recognize({ lang });
   return (r?.matches || []).filter(Boolean);
 }
@@ -54,7 +55,7 @@ export async function checkUpdate(force = false) {
     info = { ...(await r.json()), checkedAt: Date.now() };
   } catch {
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: 'no-store' });
-    if (r.status === 403) throw new Error('GitHub временно ограничил проверки с этого адреса, попробуй через час');
+    if (r.status === 403) throw new Error(tt('native.newer.githubVremennoOgranichilProverki'));
     if (!r.ok) throw new Error('GitHub: HTTP ' + r.status);
     const j = await r.json();
     const apk = (j.assets || []).find((a) => /\.apk$/i.test(a.name));

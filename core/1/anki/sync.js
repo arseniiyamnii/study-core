@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 import { zstdRaw, unzstd } from './zstd.js';
 
 const te = new TextEncoder(), td = new TextDecoder();
@@ -7,7 +8,7 @@ const SV = 11;
 
 export class SyncError extends Error {
   constructor(status, text, step = '', extra = '') {
-    super(status === 403 ? 'Неверный логин или пароль, либо вход устарел — войди заново' : `HTTP ${status} на шаге ${step}${text ? `: ${text}` : ''}${extra ? ` (${extra})` : ''}`);
+    super(status === 403 ? tt('ankiSync.sv.nevernyyLoginIliParol') : `${tt('ankiSync.sv.httpNaShage', { status, step, v: text ? `: ${text}` : '', v2: extra ? ` (${extra})` : '' })}`);
     this.status = status;
     this.step = step;
   }
@@ -54,7 +55,7 @@ export class SyncClient {
       r = await rawPost(url, headers, body);
       if (r.status === 308 && r.location && !base) {
         const next = new URL(r.location, url).href.replace(/\/?$/, '/');
-        this.log(path, `сервер сменился → ${next}`);
+        this.log(path, `${tt('ankiSync.rawPost.serverSmenilsya', { next })}`);
         this.base = next;
         this.onEndpoint(this.base);
         continue;
@@ -62,7 +63,7 @@ export class SyncClient {
       break;
     }
     if (r.status < 200 || r.status >= 300) {
-      const extra = [r.location && `→ ${r.location}`, r.redirects.length && `переходы: ${r.redirects.join(' | ')}`].filter(Boolean).join('; ');
+      const extra = [r.location && `→ ${r.location}`, r.redirects.length && `${tt('ankiSync.rawPost.perehody', { v: r.redirects.join(' | ') })}`].filter(Boolean).join('; ');
       throw new SyncError(r.status, td.decode(r.body).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200), path, extra);
     }
     const out = unzstd(r.body);
@@ -77,7 +78,7 @@ export class SyncClient {
   meta() { return this.post('sync/meta', { v: SV, cv: CLIENT }); }
   async checkedMeta() {
     const m = await this.meta();
-    if (m && m.cont === false) throw new Error(m.msg || 'Сервер отказал в синхронизации');
+    if (m && m.cont === false) throw new Error(m.msg || tt('ankiCol.furigana.serverOtkazalVSinhronizatsii'));
     return m;
   }
   async download() {
@@ -87,7 +88,7 @@ export class SyncClient {
   async upload(bytes) {
     await this.checkedMeta();
     const r = td.decode(await this.post('sync/upload', bytes, { raw: true }));
-    if (r !== 'OK') throw new Error('Сервер не принял коллекцию: ' + r);
+    if (r !== 'OK') throw new Error(tt('ankiSync.rawPost.serverNePrinyalKollektsiyu') + r);
   }
   start(minUsn, lnewer) { return this.post('sync/start', { minUsn, lnewer }); }
   applyGraves(chunk) { return this.post('sync/applyGraves', { chunk }); }

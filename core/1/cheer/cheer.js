@@ -1,3 +1,4 @@
+import { t as tt, plural as tPlural } from '../i18n.js';
 import { course } from '../ctx.js';
 import { withLibs, refreshLibs, onLibs, CHEER_SLOTS } from './lib.js';
 
@@ -51,9 +52,9 @@ export function settings() {
 }
 
 export const RARITY = {
-  c: { w: 10, cd: 0, name: 'обычная' },
-  r: { w: 2, cd: 72, name: 'редкая', badge: '✨ редкая фраза' },
-  e: { w: 0.6, cd: 24 * 14, name: 'легендарная', badge: '💎 легендарная фраза' },
+  c: { w: 10, cd: 0, name: tt('cheer.rarity.obychnaya') },
+  r: { w: 2, cd: 72, name: tt('cheer.rarity.redkaya'), badge: tt('cheer.rarity.redkayaFraza') },
+  e: { w: 0.6, cd: 24 * 14, name: tt('cheer.rarity.legendarnaya'), badge: tt('cheer.rarity.legendarnayaFraza') },
 };
 const rarities = () => {
   const o = {};
@@ -177,7 +178,7 @@ export function streakMsg(run) {
   if (a) return wrap(a);
   const b = p.streakAny?.length && Math.random() < 0.5 && pickMsg('nany', p.streakAny);
   if (b) { const m = wrap(b); return { ...m, ru: m.ru.replaceAll('{n}', run), _k: msgKey(m) }; }
-  return pickMsg('streak', p.streak) || { ru: `${run} подряд! 🏆` };
+  return pickMsg('streak', p.streak) || { ru: `${tt('cheer.badge.podryad', { run })}` };
 }
 
 let audioCtx = null;
@@ -220,7 +221,7 @@ export function paceDing(key = 'gt.dingLog') {
 }
 export const soft = () => tones([[392, 0, 0.22], [523, 0.18, 0.4]], 'sine', 0.14);
 
-const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+const plural = (n, a, b, c) => tPlural(n, a, b, c);
 
 const GREEK = /[\u0370-\u03FF\u1F00-\u1FFF]/;
 const RATE = { ru: { ch: 67, w: 300 }, gr: { ch: 140, w: 600 } };
@@ -241,7 +242,7 @@ export function toast(ok, run, big, cfg = settings()) {
   const p = current || {};
   const c = big ? streakMsg(run) : ok ? pickMsg('praise', p.praise) : pickMsg('comfort', p.comfort);
   if (!c) return false;
-  const sub = big ? `${run} ${plural(run, 'правильный', 'правильных', 'правильных')} подряд!` : c.gr ? c.ru || '' : '';
+  const sub = big ? `${tt('cheer.rate.podryad', { run, v: plural(run, tt('cheer.rate.pravilnyy'), tt('settings.pravilnyh'), tt('settings.pravilnyh')) })}` : c.gr ? c.ru || '' : '';
   const b = badge(c);
   document.querySelector('.toast')?.remove();
   const t = document.createElement('div');
@@ -277,7 +278,7 @@ export function celebrateCard(c, { num, numLabel, small, cfg = settings(), sound
     <div class="ccard"><div class="cicon">${c.icon || '🎉'}</div>
       ${num != null ? `<div class="cnum">${esc(num)}</div><div class="cdays">${esc(numLabel || '')}</div>` : ''}
       <h3>${esc(c.title)}</h3>${c.gr ? `<p class="greek">${esc(c.gr)}</p><p class="ctr">«${esc(c.tr)}»</p>` : ''}
-      ${badge(c) ? `<i class="rbadge">${badge(c)}</i>` : ''}<small>${small ? esc(small) + ' · ' : ''}нажми, чтобы закрыть</small></div>`;
+      ${badge(c) ? `<i class="rbadge">${badge(c)}</i>` : ''}<small>${tt('cheer.rate.nazhmiChtobyZakryt', { v: small ? esc(small) + ' · ' : '' })}</small></div>`;
   const hideel = () => { el.style.transition = 'opacity .12s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 450); };
   el.addEventListener('pointerdown', hideel, { passive: true });
   el.addEventListener('touchstart', hideel, { passive: true });
@@ -287,7 +288,7 @@ export function celebrateCard(c, { num, numLabel, small, cfg = settings(), sound
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 500); }, readMs([c.title, c.gr, c.tr, numLabel, small], cfg.toastMul * freqMul(c, cfg.toastFreq ?? 1), { base: 3000, min: 5000, max: 30000 }));
   if (sound) bigFanfare();
 }
-const CELEBRATE_DEFAULT = { celebrate: { icon: '🔥', title: 'Цель дня выполнена!' }, deckDone: { icon: '🏆', title: 'Колода на сегодня пройдена!' } };
+const CELEBRATE_DEFAULT = { celebrate: { icon: '🔥', title: tt('cheer.celebrate_default.tselDnyaVypolnena') }, deckDone: { icon: '🏆', title: tt('cheer.celebrate_default.kolodaNaSegodnyaProydena') } };
 export const pickCelebrate = (kind = 'celebrate') => pickMsg(kind, current?.[kind]) || (current ? CELEBRATE_DEFAULT[kind] : null);
 
 export const cheerNext = (cfg = settings()) => { const n = cfg.cheerEvery; return Math.max(1, rnd(n - 1, n + 1)); };

@@ -1,5 +1,5 @@
 import { course, rt } from './ctx.js';
-import { t, plural as tPlural } from './i18n.js';
+import { t as tt, plural as tPlural } from './i18n.js';
 import { version as CORE_VERSION } from './version.js';
 import { logAnswer, touch as touchActivity, activity, dayTotals, pastDays, actDay, seedFromAnki } from './activity.js';
 seedFromAnki();
@@ -114,7 +114,7 @@ function typedMatch(v, variants, norm = LANG.norm, exactNorm = LANG.exact) {
   return { ok, acc: ok && exact };
 }
 const wrongLayout = v => !!LANG.wrongLayout?.(v);
-const greekInput = ph => `<form class="inp typf"><input id="inp" lang="el" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ph} · пусто = не знаю"><button>Проверить</button></form><p class="err" id="kbd" hidden>Включи греческую раскладку клавиатуры (Ελληνικά)</p>`;
+const greekInput = ph => `<form class="inp typf"><input id="inp" lang="el" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${tt('greekInput.pustoNeZnayu', { ph })}"><button>${tt('greekInput.proverit')}</button></form><p class="err" id="kbd" hidden>${tt('greekInput.switchLayout')}</p>`;
 function bindGreekInput(onAnswer) {
   const f = $('#answer form'), inp = $('#inp');
   f.addEventListener('submit', e => {
@@ -171,7 +171,7 @@ for (const [sid, sc] of Object.entries(items)) {
   }
   if (moved) save('gt.items', items);
 }
-const ONLY = { key: 'only', label: 'Очередь', values: [['all', 'все карточки'], ['new', 'только невыученные']] };
+const ONLY = { key: 'only', label: tt('only.ochered'), values: [['all', tt('only.vseKartochki')], ['new', tt('only.tolkoNevyuchennye')]] };
 for (const m of MODES) {
   if (!examable(m)) continue;
   m.options = [...(m.options || []), ONLY];
@@ -196,9 +196,9 @@ const cheerState = Object.assign({ run: 0, since: 0, next: 0 }, load('gt.cheer',
 const MIN_GOAL = 10;
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const TIERS = [
-  { key: 'fire', frac: 0.75, name: 'огонь', cls: '' },
-  { key: 'blue', frac: 0.99, name: 'синий огонь', cls: 'blue' },
-  { key: 'black', frac: 1, name: 'чёрный огонь', cls: 'black' },
+  { key: 'fire', frac: 0.75, name: tt('tiers.ogon'), cls: '' },
+  { key: 'blue', frac: 0.99, name: tt('tiers.siniyOgon'), cls: 'blue' },
+  { key: 'black', frac: 1, name: tt('tiers.chernyyOgon'), cls: 'black' },
 ];
 const tier = key => TIERS.find(t => t.key === key) || TIERS[0];
 const fireIcon = key => `<span class="fire ${tier(key).cls}">🔥</span>`;
@@ -257,7 +257,7 @@ function progressChanged() {
 }
 addEventListener('gt:progress', () => progressChanged());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') progressChanged(); });
-const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+const plural = (n, a, b, c) => tPlural(n, a, b, c);
 
 function modeDone(m) {
   const parts = m.goals.map(g => {
@@ -274,18 +274,18 @@ function forecastText(total) {
   progHist[today] = Math.max(progHist[today] || 0, total);
   for (const k of Object.keys(progHist)) if ((Date.now() - new Date(k)) / 864e5 > 40) delete progHist[k];
   save('gt.progHist', progHist);
-  if (total >= 0.999) return '🎓 Всё пройдено!';
+  if (total >= 0.999) return tt('forecastText.vseProydeno');
   const past = Object.keys(progHist).filter(k => k < today).sort();
   const d = new Date(); d.setDate(d.getDate() - 7);
   const base = past.find(k => k >= dayKey(d)) || past[past.length - 1];
-  if (!base) return '🔮 Прогноз появится завтра — нужна история хотя бы за день';
+  if (!base) return tt('forecastText.prognozPoyavitsyaZavtraNuzhna');
   const days = Math.max(1, Math.round((new Date(today) - new Date(base)) / 864e5));
   const rate = (total - progHist[base]) / days;
-  if (rate <= 0.00001) return '🔮 За последние дни прогресс не вырос — прогноз пока не посчитать';
+  if (rate <= 0.00001) return tt('forecastText.zaPoslednieDniProgress');
   const left = Math.ceil((1 - total) / rate);
   const end = new Date(); end.setDate(end.getDate() + left);
-  const span = left < 60 ? `${left} ${plural(left, 'день', 'дня', 'дней')}` : left < 730 ? `${Math.round(left / 30)} мес.` : `${(left / 365).toFixed(1)} г.`;
-  return `🔮 При темпе ${days === 1 ? 'за последний день' : `за последние ${days} ${plural(days, 'день', 'дня', 'дней')}`} (+${(rate * 100).toFixed(1)}% в день) язык будет пройден примерно через ${span} — к ${end.toLocaleDateString('ru-RU')}`;
+  const span = left < 60 ? `${left} ${plural(left, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney'))}` : left < 730 ? `${tt('forecastText.mes', { v: Math.round(left / 30) })}` : `${tt('forecastText.g', { v: (left / 365).toFixed(1) })}`;
+  return `${tt('forecastText.priTempeVDen', { v: days === 1 ? tt('forecastText.zaPosledniyDen') : `${tt('forecastText.zaPoslednie', { days, v: plural(days, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney')) })}`, v2: (rate * 100).toFixed(1), span, v3: end.toLocaleDateString('ru-RU') })}`;
 }
 
 function overallPct() {
@@ -297,7 +297,7 @@ function overallPct() {
     wsum += w;
   }
   const total = wsum ? sum / wsum : 0;
-  return `Пройдено ${total > 0 && total < 0.01 ? '<1' : Math.floor(total * 100)}% · ${TIERS.map(t => `${fireIcon(t.key)} ${streak(t.key)}`).join(' ')}`;
+  return `${tt('overallPct.proydeno', { v: total > 0 && total < 0.01 ? '<1' : Math.floor(total * 100), v2: TIERS.map(t => `${fireIcon(t.key)} ${streak(t.key)}`).join(' ') })}`;
 }
 
 function overallHtml() {
@@ -311,15 +311,15 @@ function overallHtml() {
   const total = wsum ? sum / wsum : 0;
   const forecast = forecastText(total);
   const st = streak(), today = days[dayKey()] || 0;
-  const fires = TIERS.map(t => { const n = streak(t.key), g = dayGoal(new Date(), t.key); return `<span class="tier" title="${t.name}: ${Math.round(t.frac * 100)}% от среднего">${fireIcon(t.key)} <b>${n}</b> <small>${today >= g ? '✓' : `${today}/${g}`}</small></span>`; }).join('');
+  const fires = TIERS.map(t => { const n = streak(t.key), g = dayGoal(new Date(), t.key); return `<span class="tier" title="${tt('overallHtml.otSrednego', { name: t.name, v: Math.round(t.frac * 100) })}">${fireIcon(t.key)} <b>${n}</b> <small>${today >= g ? '✓' : `${today}/${g}`}</small></span>`; }).join('');
   const pctS = `${total > 0 && total < 0.01 ? '<1' : Math.floor(total * 100)}%`;
   return `<a class="overall" href="#/stats">
-    <div class="ovtop"><b>Язык пройден на ${pctS}</b><span>${st} ${plural(st, 'день', 'дня', 'дней')} подряд</span></div>
+    <div class="ovtop"><b>${tt('overallHtml.yazykProydenNa', { pctS })}</b><span>${tt('overallHtml.podryad', { st, v: plural(st, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney')) })}</span></div>
     <div class="tiers">${fires}</div>
     <div class="bar"><i style="width:${(total * 100).toFixed(1)}%"></i></div>
-    <div class="ovday">Сегодня: ${today} из ${dayGoal()} правильных${today >= dayGoal() ? ' ✓ стрик продлён' : ''}</div>
+    <div class="ovday">${tt('overallHtml.segodnyaIzPravilnyh', { today, dayGoal: dayGoal(), v: today >= dayGoal() ? tt('overallHtml.strikProdlen') : '' })}</div>
     <div class="ovday">${forecast}</div>
-    <div class="ovmore">📊 Вся статистика ›</div>
+    <div class="ovmore">${tt('overallHtml.vsyaStatistika')}</div>
   </a>`;
 }
 
@@ -350,7 +350,7 @@ function learnedCount(mode, o) {
 function progressText(mode, o) {
   const n = learnedCount(mode, o);
   const total = mode.size ? mode.size(o) : null;
-  return total ? `выучено ${n} из ${total}` : `выучено ${n}`;
+  return total ? `${tt('progressText.vyuchenoIz', { n, total })}` : `${tt('progressText.vyucheno', { n })}`;
 }
 
 function recordItem(mode, o, q, ok, given, cheated) {
@@ -381,7 +381,7 @@ function render() {
   stopSpeech();
   backBtn.hidden = r.name === 'home';
   activeMode = r.id || null;
-  $('#ver').textContent = r.name === 'home' ? `v${course.version} · ядро ${CORE_VERSION}` : `v${course.version}`;
+  $('#ver').textContent = r.name === 'home' ? `${tt('render.vYadro', { version: course.version, CORE_VERSION })}` : `v${course.version}`;
   $('#settingsBtn').href = r.id ? `#/settings/${r.id}` : '#/settings';
   $('#settingsBtn').hidden = r.name === 'settings';
   title.classList.toggle('switch', r.name === 'home');
@@ -425,33 +425,33 @@ async function builtinRestore(inc) {
   const st = await import('./anki/store.js');
   const cur = st.account('builtin');
   const has = cur && (await st.getCol('builtin'));
-  if (has && (cur.savedAt || 0) >= (inc.savedAt || 0)) return 'встроенная колода здесь новее — оставлена как есть';
+  if (has && (cur.savedAt || 0) >= (inc.savedAt || 0)) return tt('builtinRestore.vstroennayaKolodaZdesNovee');
   await st.putCol('builtin', b64u8(inc.col));
   const media = await st.listMedia('builtin');
   const list = st.accounts().filter(a => a.id !== 'builtin');
-  st.saveAccounts([{ ...(cur || { id: 'builtin', kind: 'local', builtin: true, name: inc.name || BUILTIN_DECK, created: Date.now() }), savedAt: inc.savedAt || Date.now(), counts: null, mediaMissing: !media.length, moved: `из экспорта настроек ${new Date().toLocaleDateString('ru-RU')}` }, ...list]);
+  st.saveAccounts([{ ...(cur || { id: 'builtin', kind: 'local', builtin: true, name: inc.name || BUILTIN_DECK, created: Date.now() }), savedAt: inc.savedAt || Date.now(), counts: null, mediaMissing: !media.length, moved: `${tt('builtinRestore.izEksportaNastroek', { v: new Date().toLocaleDateString('ru-RU') })}` }, ...list]);
   localStorage.removeItem('gt.anki.builtinOff');
-  return 'встроенная колода загружена с прогрессом';
+  return tt('builtinRestore.vstroennayaKolodaZagruzhenaS');
 }
 
 const ankiCnt = a => a.counts ? `<i><span class="new">${a.counts.new}</span> · <span class="lrn">${a.counts.learn}</span> · <span class="rev">${a.counts.review}</span></i>` : '<i>&nbsp;</i>';
-const ankiKind = a => (a.kind === 'ankidroid' ? 'AnkiDroid' : a.builtin ? 'Встроенная колода' : a.kind === 'local' ? 'Из файла' : a.user || '');
+const ankiKind = a => (a.kind === 'ankidroid' ? 'AnkiDroid' : a.builtin ? tt('ankiKind.vstroennayaKoloda') : a.kind === 'local' ? tt('ankiKind.izFayla') : a.user || '');
 function homeAnkiHtml() {
   const accs = ankiAccounts();
-  return `<section id="homeAnki"><h2>Anki <a class="h2add" href="#/anki/new" aria-label="Подключить колоду">＋</a></h2><div class="tiles">
+  return `<section id="homeAnki"><h2>Anki <a class="h2add" href="#/anki/new" aria-label="${tt('homeAnkiHtml.podklyuchitKolodu')}">＋</a></h2><div class="tiles">
     ${accs.map(a => `<a class="tile" href="#/anki/${a.id}"><b>🗂 ${esc(a.name)}</b><span>${esc(ankiKind(a))}</span>${ankiCnt(a)}</a>`).join('')}
-    ${accs.length ? '' : `<a class="tile add" href="#/anki/new"><b>＋ Подключить</b><span>Встроенная колода «${BUILTIN_DECK}» или колода из AnkiDroid</span><i>&nbsp;</i></a>`}
+    ${accs.length ? '' : `<a class="tile add" href="#/anki/new"><b>${tt('homeAnkiHtml.podklyuchit')}</b><span>${tt('homeAnkiHtml.vstroennayaKolodaIliKoloda', { BUILTIN_DECK })}</span><i>&nbsp;</i></a>`}
   </div></section>`;
 }
 
 let ankiMod = null;
 async function renderAnkiRoute(parts) {
   const here = location.hash;
-  view.innerHTML = '<p class="hint center">Загрузка…</p>';
+  view.innerHTML = `<p class="hint center">${tt('ankiRoute.zagruzka')}</p>`;
   try {
     ankiMod ||= await import('./anki/ui.js');
   } catch (e) {
-    view.innerHTML = `<p class="warn">Не удалось загрузить модуль Anki: ${esc(e.message)}</p>`;
+    view.innerHTML = `<p class="warn">${tt('ankiRoute.neUdalosZagruzitModul', { v: esc(e.message) })}</p>`;
     return;
   }
   if (location.hash !== here) return;
@@ -468,58 +468,58 @@ title.addEventListener('click', () => { if (title.classList.contains('switch')) 
 const FEEDBACK = course.feedback;
 const HELP = course.help ? course.rel(course.help) : '';
 function feedbackUrl(kind, appVer) {
-  const body = `\n\n---\nКурс ${course.id} v${course.version} · ядро ${CORE_VERSION}${appVer ? ` · приложение ${appVer}` : ''} · ${navigator.userAgent}`;
-  return `${FEEDBACK}?labels=${kind === 'bug' ? 'bug' : 'enhancement'}&title=${encodeURIComponent(kind === 'bug' ? 'Ошибка: ' : 'Идея: ')}&body=${encodeURIComponent(body)}`;
+  const body = `${tt('feedbackUrl.nNNkursV', { id: course.id, version: course.version, CORE_VERSION, v: appVer ? ` ${tt('feedbackUrl.prilozhenie', { appVer })}` : '', userAgent: navigator.userAgent })}`;
+  return `${FEEDBACK}?labels=${kind === 'bug' ? 'bug' : 'enhancement'}&title=${encodeURIComponent(kind === 'bug' ? tt('feedbackUrl.oshibka') : tt('feedbackUrl.ideya'))}&body=${encodeURIComponent(body)}`;
 }
 function appSectionHtml() {
-  return `<h2>Приложение</h2>
-      ${canPortrait() ? `<label class="row"><input type="checkbox" id="portrait" ${settings.portrait ? 'checked' : ''}> Только вертикальный экран</label>
-      <p class="hint">Экран не поворачивается, даже если на телефоне включён автоповорот.</p>` : ''}
-      ${isApp() ? `<p class="hint" id="appVer">Версия приложения: …</p>
-      <button class="wide ghost2" id="updCheck">🔄 Проверить обновление приложения</button>
-      <p class="hint" id="updMsg">Приложение само проверяет GitHub раз в несколько часов и показывает кнопку «Обновить» на главном экране. Сайт внутри приложения обновляется сам, без установки.</p>` : ''}
-      <a class="wide btnlink2" href="${HELP}">📖 Как всё устроено (справка)</a>
-      <button class="wide ghost2" id="tourAgain">👋 Показать знакомство заново</button>
-      <h2>Обратная связь</h2>
-      <a class="wide btnlink2" id="fbBug" href="${feedbackUrl('bug')}" target="_blank" rel="noopener">🐞 Сообщить об ошибке</a>
-      <a class="wide btnlink2" id="fbIdea" href="${feedbackUrl('idea')}" target="_blank" rel="noopener">💡 Предложить идею</a>
-      <p class="hint">Откроется страница GitHub с готовой формой: нужен бесплатный аккаунт GitHub. Версия и устройство подставятся сами — опиши, что случилось или чего хочется.</p>`;
+  return `<h2>${tt('appSectionHtml.prilozhenie')}</h2>
+      ${canPortrait() ? `<label class="row"><input type="checkbox" id="portrait" ${settings.portrait ? 'checked' : ''}> ${tt('appSectionHtml.tolkoVertikalnyyEkran')}</label>
+      <p class="hint">${tt('appSectionHtml.ekranNePovorachivaetsyaDazhe')}</p>` : ''}
+      ${isApp() ? `<p class="hint" id="appVer">${tt('appSectionHtml.versiyaPrilozheniya')}</p>
+      <button class="wide ghost2" id="updCheck">${tt('appSectionHtml.proveritObnovleniePrilozheniya')}</button>
+      <p class="hint" id="updMsg">${tt('appSectionHtml.prilozhenieSamoProveryaetGithub')}</p>` : ''}
+      <a class="wide btnlink2" href="${HELP}">${tt('appSectionHtml.kakVseUstroenoSpravka')}</a>
+      <button class="wide ghost2" id="tourAgain">${tt('appSectionHtml.pokazatZnakomstvoZanovo')}</button>
+      <h2>${tt('appSectionHtml.obratnayaSvyaz')}</h2>
+      <a class="wide btnlink2" id="fbBug" href="${feedbackUrl('bug')}" target="_blank" rel="noopener">${tt('appSectionHtml.soobschitObOshibke')}</a>
+      <a class="wide btnlink2" id="fbIdea" href="${feedbackUrl('idea')}" target="_blank" rel="noopener">${tt('appSectionHtml.predlozhitIdeyu')}</a>
+      <p class="hint">${tt('appSectionHtml.otkroetsyaStranitsaGithubS')}</p>`;
 }
 function bindAppSection($) {
   $('#portrait')?.addEventListener('change', e => { settings.portrait = e.target.checked; save('gt.settings', settings); setPortrait(e.target.checked); });
   $('#tourAgain').onclick = () => { localStorage.removeItem('gt.tour'); location.hash = '#/'; setTimeout(() => showTour(true), 50); };
   appVersion().then(v => {
     if (!v) return;
-    const el = $('#appVer'); if (el) el.textContent = `Версия приложения: ${v}`;
+    const el = $('#appVer'); if (el) el.textContent = `${tt('bindAppSection.versiyaPrilozheniya', { v })}`;
     for (const [id, k] of [['#fbBug', 'bug'], ['#fbIdea', 'idea']]) { const a = $(id); if (a) a.href = feedbackUrl(k, v); }
   });
   $('#updCheck')?.addEventListener('click', async () => {
     const m = $('#updMsg');
-    m.textContent = 'Проверяю…';
+    m.textContent = tt('bindAppSection.proveryayu');
     try {
       const u = await checkUpdate(true);
-      if (!u) { m.textContent = 'Установлена последняя версия.'; return; }
+      if (!u) { m.textContent = tt('bindAppSection.ustanovlenaPoslednyayaVersiya'); return; }
       m.innerHTML = '';
       m.append(updateBox(u));
-    } catch (e) { m.textContent = 'Не удалось проверить: ' + e.message; }
+    } catch (e) { m.textContent = tt('bindAppSection.neUdalosProverit') + e.message; }
   });
 }
 function updateBox(u) {
   const box = document.createElement('div');
   box.className = 'card upd';
-  box.innerHTML = `<b>Доступна новая версия приложения: ${esc(u.tag.replace(/^v/, ''))}</b> <small class="hint">сейчас ${esc(u.cur)}</small>
+  box.innerHTML = `<b>${tt('updateBox.dostupnaNovayaVersiyaPrilozheniy', { v: esc(u.tag.replace(/^v/, '')) })}</b> <small class="hint">${tt('updateBox.seychas', { v: esc(u.cur) })}</small>
     ${u.notes ? `<p class="hint">${esc(u.notes).replace(/\n/g, '<br>')}</p>` : ''}
-    ${canSelfInstall() ? '<button class="wide" data-upd>⬇️ Скачать и установить</button>' : `<a class="wide btnlink" href="${esc(u.page)}" target="_blank" rel="noopener">Открыть страницу загрузки</a>`}
+    ${canSelfInstall() ? `<button class="wide" data-upd>${tt('updateBox.skachatIUstanovit')}</button>` : `<a class="wide btnlink" href="${esc(u.page)}" target="_blank" rel="noopener">${tt('updateBox.otkrytStranitsuZagruzki')}</a>`}
     <p class="hint" data-updmsg></p>`;
   const btn = box.querySelector('[data-upd]'), msg = box.querySelector('[data-updmsg]');
   if (btn) btn.onclick = async () => {
     btn.disabled = true;
-    msg.textContent = 'Скачиваю…';
+    msg.textContent = tt('updateBox.skachivayu');
     try {
-      const r = await installUpdate(u.url, p => { msg.textContent = p >= 0 ? `Скачиваю… ${p}%` : 'Скачиваю…'; });
-      if (r?.needPermission) { msg.textContent = 'Разреши «Учёбе» устанавливать приложения (переключатель на открывшемся экране), вернись и нажми ещё раз.'; btn.disabled = false; return; }
-      msg.textContent = 'Скачано. Подтверди установку в окне Android — прогресс сохранится.';
-    } catch (e) { msg.textContent = 'Ошибка: ' + e.message; }
+      const r = await installUpdate(u.url, p => { msg.textContent = p >= 0 ? `${tt('updateBox.skachivayu2', { p })}` : tt('updateBox.skachivayu'); });
+      if (r?.needPermission) { msg.textContent = tt('updateBox.razreshiUchebeUstanavlivatPriloz'); btn.disabled = false; return; }
+      msg.textContent = tt('updateBox.skachanoPodtverdiUstanovkuV');
+    } catch (e) { msg.textContent = tt('feedbackUrl.oshibka') + e.message; }
     btn.disabled = false;
   };
   return box;
@@ -534,12 +534,12 @@ function updateBanner() {
 }
 
 const TOUR = [
-  ['👋', 'Καλώς ήρθες!', 'Это тренажёр греческого для начинающих: короткие упражнения, по нескольку минут в день. Покажу главное за полминуты.'],
-  ['🧩', 'Упражнения', 'Плитки на главном экране — по разделам: служебные слова, алфавит, числа, время. Не читаешь по-гречески — начни с «Алфавит → Буквы», читаешь — с «Служебные слова → Что значит».'],
-  ['🔁', 'Круг и «выучено»', 'Слова крутятся небольшим кругом. Два правильных ответа подряд — слово выучено, приходит новое. «Не знаю» показывает ответ, но слово вернётся чаще. 📝 Экзамен проверяет всю группу разом.'],
-  ['🔥', 'Стрик', 'Каждый день есть норма правильных ответов — от твоего среднего за неделю. Выполнил — огонёк горит. Есть ещё синий и чёрный огоньки для тех, кто держит темп полностью.'],
-  ['🗂', 'Карточки Anki', 'Блок Anki — фразы с интервальным повторением: карточка возвращается, когда начинаешь её забывать. Встроенный «Греческий разговорник» уже готов; можно подключить и свой AnkiDroid.'],
-  ['⚙', 'Настройки и справка', 'Голос, скорость, звуки, напоминания, экспорт прогресса — в ⚙. Там же подробная справка, это знакомство и кнопки «Сообщить об ошибке» и «Предложить идею».'],
+  ['👋', 'Καλώς ήρθες!', tt('tour.intro')],
+  ['🧩', tt('tour.uprazhneniya'), tt('tour.tiles')],
+  ['🔁', tt('tour.krugIVyucheno'), tt('tour.slovaKrutyatsyaNebolshimKrugom')],
+  ['🔥', tt('tour.strik'), tt('tour.kazhdyyDenEstNorma')],
+  ['🗂', tt('tour.kartochkiAnki'), tt('tour.anki')],
+  ['⚙', tt('tour.nastroykiISpravka'), tt('tour.golosSkorostZvukiNapominaniya')],
 ];
 function showTour(force) {
   if (document.querySelector('.tour')) return;
@@ -553,8 +553,8 @@ function showTour(force) {
     const last = i === TOUR.length - 1;
     box.innerHTML = `<div class="tourcard"><div class="touricon">${icon}</div><h3>${head}</h3><p>${text}</p>
       <div class="tourdots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="tourbtns">${i ? '<button class="wide ghost2" data-t="prev">Назад</button>' : '<button class="wide ghost2" data-t="skip">Пропустить</button>'}<button class="wide" data-t="${last ? 'end' : 'next'}">${last ? 'Начать' : 'Дальше'}</button></div>
-      ${last ? `<a href="${HELP}" data-t="help">📖 Открыть подробную справку</a>` : ''}</div>`;
+      <div class="tourbtns">${i ? `<button class="wide ghost2" data-t="prev">${tt('showTour.nazad')}</button>` : `<button class="wide ghost2" data-t="skip">${tt('showTour.propustit')}</button>`}<button class="wide" data-t="${last ? 'end' : 'next'}">${last ? tt('showTour.nachat') : tt('showTour.dalshe')}</button></div>
+      ${last ? `<a href="${HELP}" data-t="help">${tt('showTour.otkrytPodrobnuyuSpravku')}</a>` : ''}</div>`;
   };
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-t]')?.dataset.t;
@@ -569,7 +569,7 @@ function showTour(force) {
 function renderHome() {
   title.textContent = course.name;
   const groups = [...new Set(MODES.map(m => m.group))];
-  const warn = voices.length || !('speechSynthesis' in window) ? '' : `<a class="warn" href="#/settings">Греческий голос пока не найден — открой настройки</a>`;
+  const warn = voices.length || !('speechSynthesis' in window) ? '' : `<a class="warn" href="#/settings">${tt('home.voiceMissing')}</a>`;
   if (ankiAccounts().some(a => a.kind === 'ankidroid')) {
     import('./anki/ui.js').then(m => m.refreshDroidCounts()).then(ch => {
       const sec = view.querySelector('#homeAnki');
@@ -581,7 +581,7 @@ function renderHome() {
     <section><h2>${g}</h2><div class="tiles">
       ${MODES.filter(m => m.group === g).map(m => `
         <a class="tile" href="#/mode/${m.id}"><b>${m.title}</b><span>${m.sub}</span><i>${progressText(m, optsFor(m))}${pct(m.id)}</i></a>`).join('')}
-    </div></section>`).join('') + `<p class="hint center">«Выучено» — ответил правильно два раза подряд. В «Числах» — каждая цифра в каждом разряде три раза подряд.<br>«Язык пройден» — взвешенно: служебные слова ≈ 60%, числа 20%, время и даты 10%, алфавит 8%. Всё на полном уровне: числа до 10 млн на слух и при чтении, служебные слова уровня «всё». Стрик 🔥 продлевается, если за день дал не меньше 75% от среднего числа правильных ответов за прошлые 7 дней (минимум ${MIN_GOAL}). Синий огонь — от 99% среднего, чёрный — от 100%: их норма почти не снижается.</p>`;
+    </div></section>`).join('') + `<p class="hint center">${tt('home.vyuchenoOtvetilPravilnoDva')}<br>${tt('home.yazykProydenVzveshennoSluzhebnye', { MIN_GOAL })}</p>`;
 }
 
 let session = null;
@@ -596,17 +596,17 @@ function renderMode(mode) {
   const foldable = (mode.options || []).length || mode.extra;
   const folded = !!load('gt.optsFold', {})[mode.id];
   view.innerHTML = `
-    ${foldable ? `<button class="optsToggle ${folded ? 'folded' : ''}" id="optsToggle" aria-expanded="${!folded}"><span>⚙️ Темы и настройки</span><small id="optsSum"></small><b>${folded ? '▸' : '▾'}</b></button>` : ''}
+    ${foldable ? `<button class="optsToggle ${folded ? 'folded' : ''}" id="optsToggle" aria-expanded="${!folded}"><span>${tt('mode.temyINastroyki')}</span><small id="optsSum"></small><b>${folded ? '▸' : '▾'}</b></button>` : ''}
     <div class="opts" ${folded ? 'hidden' : ''}>${(mode.options || []).map(op => `
       <div class="seg" data-key="${op.key}" ${op.multi ? 'data-multi="1"' : ''}>${op.values.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>`).join('')}
       <div id="extra"></div>
     </div>
-    <div class="score"><span id="rep"></span><span id="progress"></span><a class="reflink" href="#/ref/${mode.id}">📖 Словарь</a></div>
-    ${examable(mode) ? `<div class="exambar"><button class="exbtn" data-act="exam">📝 Экзамен по группе</button></div>` : ''}
+    <div class="score"><span id="rep"></span><span id="progress"></span><a class="reflink" href="#/ref/${mode.id}">${tt('mode.slovar')}</a></div>
+    ${examable(mode) ? `<div class="exambar"><button class="exbtn" data-act="exam">${tt('mode.ekzamenPoGruppe')}</button></div>` : ''}
     <div class="card" id="card"></div>
     <div id="answer"></div>
     <div id="feedback"></div>
-    ${mode.cheat ? `<details class="cheat" id="cheat"><summary>Шпаргалка <small>· с ней ответ не засчитывается</small></summary><div>${mode.cheat(session.opts)}</div></details>` : ''}`;
+    ${mode.cheat ? `<details class="cheat" id="cheat"><summary>${tt('mode.shpargalka')} <small>${tt('mode.sNeyOtvetNe')}</small></summary><div>${mode.cheat(session.opts)}</div></details>` : ''}`;
   view.querySelectorAll('.seg').forEach(seg => {
     seg.addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -731,7 +731,7 @@ function startExam() {
   const s = session;
   const units = s.mode.units(s.opts);
   if (!units.length) return;
-  if (!confirm(`Экзамен: ${units.length} ${plural(units.length, 'карточка', 'карточки', 'карточек')} подряд в случайном порядке, без повторов и подсказок.\nВерные ответы станут «выученными», ошибки — «невыученными». Начать?`)) return;
+  if (!confirm(`${tt('startExam.ekzamenPodryadVSluchaynom', { length: units.length, v: plural(units.length, tt('startExam.kartochka'), tt('startExam.kartochki'), tt('startExam.kartochek')) })}`)) return;
   s.exam = { queue: examOrder(units, s.mode.unitGroup || (k => String(k).split(/[:.]/)[0])), i: 0, ok: 0, bad: 0, wrong: [] };
   s.ring = newRing();
   nextQuestion();
@@ -750,10 +750,10 @@ function renderAllLearned() {
   $('#feedback').innerHTML = '';
   $('#card').innerHTML = `<div class="exres">
     <div class="cicon">🎓</div>
-    <h3>Все карточки группы выучены!</h3>
-    <p>Невыученных не осталось. Переключи очередь на «все карточки» или проверь себя экзаменом.</p>
-    <button class="wide" data-act="exam">📝 Экзамен</button>
-    <button class="wide ghost2" data-act="onlyAll">Очередь: все карточки</button>
+    <h3>${tt('allLearned.vseKartochkiGruppyVyucheny')}</h3>
+    <p>${tt('allLearned.nevyuchennyhNeOstalosPereklyuchi')}</p>
+    <button class="wide" data-act="exam">${tt('allLearned.ekzamen')}</button>
+    <button class="wide ghost2" data-act="onlyAll">${tt('allLearned.ocheredVseKartochki')}</button>
   </div>`;
   if (cfg().cheerSound) bigFanfare();
 }
@@ -778,13 +778,13 @@ function renderExamResult() {
   $('#feedback').innerHTML = '';
   $('#card').innerHTML = `<div class="exres">
     <div class="cicon">${pc >= 90 ? '🏆' : pc >= 70 ? '🎉' : pc >= 50 ? '💪' : '🌱'}</div>
-    <h3>Экзамен завершён</h3>
+    <h3>${tt('examResult.ekzamenZavershen')}</h3>
     <div class="exscore">${pc}%</div>
-    <p>✓ ${e.ok} правильно · ✗ ${e.bad} ${plural(e.bad, 'ошибка', 'ошибки', 'ошибок')}</p>
-    ${e.wrong.length ? `<details class="exwrong"><summary>Ошибки (${e.wrong.length})</summary>${e.wrong.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : '<p>Без единой ошибки!</p>'}
-    ${e.bad ? '<button class="wide" data-act="learnWrong">📚 Учить невыученные</button>' : ''}
-    <button class="wide ${e.bad ? 'ghost2' : ''}" data-act="examAgain">📝 Ещё раз</button>
-    <button class="wide ghost2" data-act="next">Продолжить обычный режим</button>
+    <p>${tt('examResult.pravilno', { ok: e.ok, bad: e.bad, v: plural(e.bad, tt('examResult.oshibka'), tt('examResult.oshibki'), tt('examResult.oshibok')) })}</p>
+    ${e.wrong.length ? `<details class="exwrong"><summary>${tt('examResult.oshibki2', { length: e.wrong.length })}</summary>${e.wrong.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : `<p>${tt('examResult.bezEdinoyOshibki')}</p>`}
+    ${e.bad ? `<button class="wide" data-act="learnWrong">${tt('examResult.uchitNevyuchennye')}</button>` : ''}
+    <button class="wide ${e.bad ? 'ghost2' : ''}" data-act="examAgain">${tt('examResult.escheRaz')}</button>
+    <button class="wide ghost2" data-act="next">${tt('examResult.prodolzhitObychnyyRezhim')}</button>
   </div>`;
   updateScore();
   if (cfg().cheerSound) (pc >= 70 ? bigFanfare : soft)();
@@ -796,14 +796,14 @@ function updateScore() {
   const bar = $('.exambar');
   if (bar && bar.dataset.on !== String(!!s.exam)) {
     bar.dataset.on = String(!!s.exam);
-    bar.innerHTML = s.exam ? `<button class="exbtn stop" data-act="examStop">✕ Прервать экзамен</button>` : `<button class="exbtn" data-act="exam">📝 Экзамен по группе</button>`;
+    bar.innerHTML = s.exam ? `<button class="exbtn stop" data-act="examStop">${tt('updateScore.prervatEkzamen')}</button>` : `<button class="exbtn" data-act="exam">${tt('mode.ekzamenPoGruppe')}</button>`;
   }
   if (s.exam) {
     $('#rep').innerHTML = `<span class="exstat">📝 ${Math.min(s.exam.i, s.exam.queue.length)}/${s.exam.queue.length} · ✓ ${s.exam.ok} ✗ ${s.exam.bad}</span>`;
     $('#progress').textContent = progressText(s.mode, s.opts);
     return;
   }
-  $('#rep').innerHTML = [s.q?.repeat ? '↻ повтор' : '', ringSize(s) < RING_SIZE ? `<span class="ringsz" title="Круг повторения сужен: ошибки возвращаются чаще">⭕ ${ringSize(s)}</span>` : '', s.cheated && !s.done ? '<span class="peek">👀 подсмотрено</span>' : ''].filter(Boolean).join(' ');
+  $('#rep').innerHTML = [s.q?.repeat ? tt('updateScore.povtor') : '', ringSize(s) < RING_SIZE ? `<span class="ringsz" title="${tt('updateScore.krugPovtoreniyaSuzhenOshibki')}">⭕ ${ringSize(s)}</span>` : '', s.cheated && !s.done ? `<span class="peek">${tt('updateScore.podsmotreno')}</span>` : ''].filter(Boolean).join(' ');
   $('#progress').textContent = `${progressText(s.mode, s.opts)}${s.total ? ` · ✓ ${s.ok}/${s.total}` : ''}`;
 }
 
@@ -836,7 +836,7 @@ function celebrate(force, key = 'fire') {
   if (!cfg().cheer && !force) return;
   const st = streak(key), t = tier(key);
   const c = pickCelebrate('celebrate');
-  celebrateCard(c && key !== 'fire' ? { ...c, cls: t.cls, icon: key === 'blue' ? '💙' : '🖤', title: `${t.name[0].toUpperCase()}${t.name.slice(1)}! ${c.title}` } : c, { num: st, numLabel: `${plural(st, 'день', 'дня', 'дней')} подряд${key === 'fire' ? '' : ` · ${t.name}`}`, small: `Сегодня ${days[dayKey()] || 0} правильных`, cfg: cfg(), sound: cfg().cheerSound || force });
+  celebrateCard(c && key !== 'fire' ? { ...c, cls: t.cls, icon: key === 'blue' ? '💙' : '🖤', title: `${t.name[0].toUpperCase()}${t.name.slice(1)}! ${c.title}` } : c, { num: st, numLabel: `${tt('celebrate.podryad', { v: plural(st, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney')), v2: key === 'fire' ? '' : ` · ${t.name}` })}`, small: `${tt('celebrate.segodnyaPravilnyh', { v: days[dayKey()] || 0 })}`, cfg: cfg(), sound: cfg().cheerSound || force });
 }
 
 const RING_SIZE = 5;
@@ -845,7 +845,7 @@ const RING_HITS = 3;
 const newRing = () => Array(RING_SIZE).fill(null);
 const ringSize = s => Math.max(RING_MIN, Math.min(RING_SIZE, s.ringSize || RING_SIZE));
 
-const ringText = (n, one, many) => (n ? `после ${n} ${n % 10 === 1 && n % 100 !== 11 ? one : many} подряд` : 'никогда');
+const ringText = (n, one, many) => (n ? `${tt('ringText.poslePodryad', { n, v: n % 10 === 1 && n % 100 !== 11 ? one : many })}` : tt('ringText.nikogda'));
 
 function resizeRing(s, size) {
   const kept = s.ring.map((r, i) => [r, i]).filter(([r]) => r).sort((a, b) => a[0].hits - b[0].hits || a[1] - b[1]).slice(0, size);
@@ -935,7 +935,7 @@ function nextQuestion() {
 }
 
 function playButtons() {
-  return `<div class="play"><button data-act="play">🔊 Ещё раз</button><button data-act="slow">🐢 Медленно</button></div>`;
+  return `<div class="play"><button data-act="play">${tt('playButtons.escheRaz')}</button><button data-act="slow">${tt('playButtons.medlenno')}</button></div>`;
 }
 
 function renderQuestion() {
@@ -948,14 +948,14 @@ function renderQuestion() {
   updateScore();
 
   if (mode.kind === 'speak') {
-    card.innerHTML = `${q.display ? `<span class="mid">${esc(q.display)}</span>` : q.prompt}<p class="hint">Скажи по-гречески</p>`;
-    ans.innerHTML = `<button class="wide mic" data-act="mic">🎤 Сказать</button><p class="hint center" id="micState"></p><button class="wide ghost2 idk" data-act="idk">🤷 Не знаю</button>`;
+    card.innerHTML = `${q.display ? `<span class="mid">${esc(q.display)}</span>` : q.prompt}<p class="hint">${tt('question.sayInTarget')}</p>`;
+    ans.innerHTML = `<button class="wide mic" data-act="mic">${tt('question.skazat')}</button><p class="hint center" id="micState"></p><button class="wide ghost2 idk" data-act="idk">${tt('question.neZnayu')}</button>`;
     if (cfg().autoplay) setTimeout(() => { if (session?.q === q && !session.answered) listenAnswer(); }, 200);
     return;
   }
   if (mode.kind === 'type') {
     card.innerHTML = q.prompt;
-    ans.innerHTML = `<form class="inp typf"><input id="inp" lang="el" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="формы по порядку через пробел · пусто = не знаю"><button>Проверить</button></form><p class="err" id="kbd" hidden>Включи греческую раскладку клавиатуры (Ελληνικά)</p>`;
+    ans.innerHTML = `<form class="inp typf"><input id="inp" lang="el" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${tt('question.formyPoPoryadkuCherez')}"><button>${tt('greekInput.proverit')}</button></form><p class="err" id="kbd" hidden>${tt('greekInput.switchLayout')}</p>`;
     const f = $('form', ans), inp = $('#inp');
     f.addEventListener('submit', e => {
       e.preventDefault();
@@ -968,14 +968,14 @@ function renderQuestion() {
     return;
   }
   if (mode.kind === 'input' && session.opts.dir === 'write' && q.words) {
-    card.innerHTML = `<span class="mid">${esc(q.display)}</span><p class="hint">Напиши по-гречески словами</p>`;
-    ans.innerHTML = greekInput('словами, например είκοσι τρία');
+    card.innerHTML = `<span class="mid">${esc(q.display)}</span><p class="hint">${tt('question.writeWords')}</p>`;
+    ans.innerHTML = greekInput(tt('question.wordsPlaceholder'));
     bindGreekInput(v => { const m = typedMatch(v, q.words, LANG.numNorm, LANG.numExact); q.accentWarn = m.ok && !m.acc; grade(m.ok, m.ok ? '' : v); });
     return;
   }
   if (mode.kind === 'choice' && session.opts.ans === 'type' && q.accept) {
     card.innerHTML = listen ? `<div class="listen">🎧</div>${playButtons()}` : q.prompt + (q.say ? playButtons() : '');
-    ans.innerHTML = greekInput(listen ? 'напиши услышанное слово' : 'напиши по-гречески');
+    ans.innerHTML = greekInput(listen ? tt('question.napishiUslyshannoeSlovo') : tt('question.writeInTarget'));
     bindGreekInput(v => { const m = typedMatch(v, q.accept); q.accentWarn = m.ok && !m.acc; grade(m.ok, m.ok ? '' : v); });
     if (cfg().autoplay && q.say) setTimeout(() => { if (session?.q === q && !session.answered) speak(voiced(q, q.say)); }, 250);
     return;
@@ -983,19 +983,19 @@ function renderQuestion() {
   const read = mode.kind === 'input' && session.opts.dir === 'read';
   if (mode.kind === 'input' && (listen || read)) {
     card.innerHTML = listen
-      ? `<div class="listen">🎧</div><p class="hint">Послушай и запиши цифрами</p>${playButtons()}`
-      : `<div class="mid greek readq">${esc(q.say)}</div><p class="hint">Прочитай и запиши цифрами</p>`;
-    ans.innerHTML = `<form class="inp"><input id="inp" inputmode="${mode.inputmode}" autocomplete="off" placeholder="${mode.placeholder} · пусто = не знаю"><button>Проверить</button></form>`;
+      ? `<div class="listen">🎧</div><p class="hint">${tt('question.poslushayIZapishiTsiframi')}</p>${playButtons()}`
+      : `<div class="mid greek readq">${esc(q.say)}</div><p class="hint">${tt('question.prochitayIZapishiTsiframi')}</p>`;
+    ans.innerHTML = `<form class="inp"><input id="inp" inputmode="${mode.inputmode}" autocomplete="off" placeholder="${tt('question.pustoNeZnayu', { placeholder: mode.placeholder })}"><button>${tt('greekInput.proverit')}</button></form>`;
     const f = $('form', ans), inp = $('#inp');
     f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); grade(!!v && q.check(v), v || null); });
     inp.focus();
   } else if (mode.kind === 'input' || mode.kind === 'card') {
     const shown = mode.kind === 'input' ? `<span class="mid">${esc(q.display)}</span>` : q.prompt;
-    card.innerHTML = `${shown}<p class="hint">${q.hint || 'Скажи вслух по-гречески'}</p>`;
-    ans.innerHTML = `<button class="wide" data-act="reveal">Показать ответ</button>`;
+    card.innerHTML = `${shown}<p class="hint">${q.hint || tt('question.sayAloud')}</p>`;
+    ans.innerHTML = `<button class="wide" data-act="reveal">${tt('question.pokazatOtvet')}</button>`;
   } else {
     card.innerHTML = listen ? `<div class="listen">🎧</div>${playButtons()}` : q.prompt + (q.say ? playButtons() : '');
-    ans.innerHTML = `<div class="choices ${q.grid || ''} ${q.multi ? 'multi' : ''}">${q.choices.map((c, i) => `<button data-choice="${i}" class="${c.greek ? 'greek' : ''}">${esc(c.label)}</button>`).join('')}</div>${q.multi ? '<button class="wide" data-act="checkMulti">Проверить</button>' : ''}<button class="wide ghost2 idk" data-act="idk">🤷 Не знаю</button>`;
+    ans.innerHTML = `<div class="choices ${q.grid || ''} ${q.multi ? 'multi' : ''}">${q.choices.map((c, i) => `<button data-choice="${i}" class="${c.greek ? 'greek' : ''}">${esc(c.label)}</button>`).join('')}</div>${q.multi ? `<button class="wide" data-act="checkMulti">${tt('greekInput.proverit')}</button>` : ''}<button class="wide ghost2 idk" data-act="idk">${tt('question.neZnayu')}</button>`;
   }
   if ((listen || (mode.kind === 'choice' && q.say)) && cfg().autoplay) setTimeout(() => { if (session?.q === q && !session.answered) speak(voiced(q, q.say)); }, 250);
 }
@@ -1008,18 +1008,18 @@ async function listenAnswer() {
   const say = t => { if (st) st.textContent = t; };
   listening = true;
   btn?.classList.add('on');
-  say('Слушаю…');
-  const off = onListen(e => { if (e.state === 'speech') say('Слышу…'); else if (e.state === 'end') say('Распознаю…'); });
+  say(tt('listenAnswer.slushayu'));
+  const off = onListen(e => { if (e.state === 'speech') say(tt('listenAnswer.slyshu')); else if (e.state === 'end') say(tt('listenAnswer.raspoznayu')); });
   try {
     stopSpeech();
     const heard = await recognize(LANG.speech);
     if (session !== s || s.q !== q || s.done) return;
-    if (!heard.length) { say('Не расслышал — нажми 🎤 и скажи ещё раз'); return; }
+    if (!heard.length) { say(tt('listenAnswer.neRasslyshalNazhmiI')); return; }
     const ok = spokenMatch(heard, q.alts || [], s.mode.fuzzy);
     say('');
     grade(ok, ok ? '' : heard[0]);
   } catch (e) {
-    if (String(e?.message) !== 'cancelled') say(e?.message || 'Ошибка распознавания');
+    if (String(e?.message) !== 'cancelled') say(e?.message || tt('listenAnswer.oshibkaRaspoznavaniya'));
   } finally {
     listening = false;
     off();
@@ -1071,27 +1071,27 @@ function grade(ok, given, feedback = true) {
 }
 
 function confuseHtml(list) {
-  return `<div class="confuse"><b>🔀 Ты путаешь ${list.length === 2 ? 'эти два' : `эти ${list.length}`}:</b>${list.map(x => `<div><span class="${x.greek ? 'greek' : ''}">${esc(x.whom)}</span> <small>✗${x.bad}</small></div>`).join('')}</div>`;
+  return `<div class="confuse"><b>${tt('confuseHtml.tyPutaesh', { v: list.length === 2 ? tt('confuseHtml.etiDva') : `${tt('confuseHtml.eti', { length: list.length })}` })}</b>${list.map(x => `<div><span class="${x.greek ? 'greek' : ''}">${esc(x.whom)}</span> <small>✗${x.bad}</small></div>`).join('')}</div>`;
 }
 
 function showFeedback(ok, given, cheated = false) {
   const { mode, q } = session;
   session.answered = true;
   const greekText = q.say && (mode.kind === 'input' || (mode.kind === 'speak' && !q.accept)) ? q.say : q.greek;
-  const head = ok === null ? '' : ok && cheated ? `<div class="res cheat">Верно, но с подсказкой — не засчитано</div>` : ok ? `<div class="res ok">Верно</div>` : given === null ? `<div class="res bad">Не знаю</div>` : `<div class="res bad">Неверно${given ? `: <s>${esc(given)}</s>` : ''}</div>`;
+  const head = ok === null ? '' : ok && cheated ? `<div class="res cheat">${tt('showFeedback.vernoNoSPodskazkoy')}</div>` : ok ? `<div class="res ok">${tt('showFeedback.verno')}</div>` : given === null ? `<div class="res bad">${tt('showFeedback.neZnayu')}</div>` : `<div class="res bad">${tt('showFeedback.neverno', { v: given ? `: <s>${esc(given)}</s>` : '' })}</div>`;
   $('#feedback').innerHTML = `
     <div class="fb ${ok === false ? 'bad' : ok && cheated ? 'cheat' : ok ? 'ok' : ''}">
       ${head}
       <div class="ans">${esc(q.answer)}</div>
       ${greekText ? `<div class="gr greek">${esc(greekText)}</div>` : ''}
-      ${q.accentWarn ? '<p class="fwnote">Засчитано, но проверь ударение.</p>' : ''}
-      ${ok === false && session.picked && !session.picked.ok && session.picked.whom ? `<p class="whom">Ты выбрал: <b class="greek">${esc(session.picked.whom)}</b></p>` : ''}
+      ${q.accentWarn ? `<p class="fwnote">${tt('showFeedback.zaschitanoNoProverUdarenie')}</p>` : ''}
+      ${ok === false && session.picked && !session.picked.ok && session.picked.whom ? `<p class="whom">${tt('showFeedback.tyVybral')} <b class="greek">${esc(session.picked.whom)}</b></p>` : ''}
       ${ok === false && session.confused ? confuseHtml(session.confused) : ''}
       ${typeof q.html === 'function' ? q.html() : q.html || ''}
       ${q.say || q.sayAfter ? playButtons() : ''}
       ${ok === null
-        ? `<div class="self"><button data-act="know">✓ Знал</button><button data-act="dontknow">✗ Не знал</button></div>`
-        : `<button class="wide" data-act="next" id="nextBtn">Дальше</button>`}
+        ? `<div class="self"><button data-act="know">${tt('showFeedback.znal')}</button><button data-act="dontknow">${tt('showFeedback.neZnal')}</button></div>`
+        : `<button class="wide" data-act="next" id="nextBtn">${tt('showTour.dalshe')}</button>`}
     </div>`;
   const ans = $('#answer');
   if ($('#inp') && ok !== null) $('#inp').disabled = true;
@@ -1119,21 +1119,21 @@ function showFeedback(ok, given, cheated = false) {
 }
 
 function renderRef(mode) {
-  title.textContent = `Словарь: ${mode.title}`;
+  title.textContent = `${tt('ref.slovar', { title: mode.title })}`;
   const full = !!load('gt.refFull', false);
   const ref = mode.ref(optsFor(mode), full);
   if (ref.html) {
-    const tog = ref.partial ? `<label class="row reftog"><input type="checkbox" id="refFull" ${full ? 'checked' : ''}> Полный словарь <small>${full ? `· все ${ref.total}` : `· сейчас только выбранные: ${ref.count} из ${ref.total}`}</small></label>` : '';
-    view.innerHTML = `${tog}<p class="hint">Нажми на строку или слово, чтобы послушать.</p>${ref.html}
-      <a class="wide btnlink" href="#/mode/${mode.id}">К упражнению</a>`;
+    const tog = ref.partial ? `<label class="row reftog"><input type="checkbox" id="refFull" ${full ? 'checked' : ''}> ${tt('ref.polnyySlovar')} <small>${full ? `${tt('ref.vse', { total: ref.total })}` : `${tt('ref.seychasTolkoVybrannyeIz', { count: ref.count, total: ref.total })}`}</small></label>` : '';
+    view.innerHTML = `${tog}<p class="hint">${tt('ref.nazhmiNaStrokuIli')}</p>${ref.html}
+      <a class="wide btnlink" href="#/mode/${mode.id}">${tt('ref.kUprazhneniyu')}</a>`;
     $('#refFull')?.addEventListener('change', e => { save('gt.refFull', e.target.checked); renderRef(mode); });
     return;
   }
   view.innerHTML = `
-    <p class="hint">Введи значение — покажу, как это пишется и звучит.</p>
+    <p class="hint">${tt('ref.vvediZnacheniePokazhuKak')}</p>
     <form class="inp" id="convForm"><input id="convIn" inputmode="${ref.inputmode}" autocomplete="off" placeholder="${ref.placeholder}"><button>🔊</button></form>
     <div id="convOut"></div>
-    <a class="wide btnlink" href="#/mode/${mode.id}">К упражнению</a>`;
+    <a class="wide btnlink" href="#/mode/${mode.id}">${tt('ref.kUprazhneniyu')}</a>`;
   const inp = $('#convIn'), out = $('#convOut');
   let last = null;
   const update = () => {
@@ -1170,7 +1170,7 @@ view.addEventListener('click', e => {
   else if (act === 'learnWrong') setOnly('new');
   else if (act === 'onlyAll') setOnly('all');
   else if (act === 'examAgain') { session.exam = null; startExam(); }
-  else if (act === 'examStop') { if (confirm('Прервать экзамен? Уже данные ответы сохранятся.')) { stopExam(); nextQuestion(); } }
+  else if (act === 'examStop') { if (confirm(tt('ref.prervatEkzamenUzheDannye'))) { stopExam(); nextQuestion(); } }
   else if (act === 'idk' && !session.done) { stopRecognize(); grade(false, null); }
   else if (act === 'mic' && !session.done) listenAnswer();
   else if (act === 'reveal') { session.done = false; showFeedback(null); }
@@ -1238,11 +1238,11 @@ async function offlineStatus() {
     const c = keys.length ? await caches.open(keys[keys.length - 1]) : null;
     const n = c ? (await c.keys()).length : 0;
     const local = voices.filter(v => v.localService).length;
-    el.innerHTML = `${reg?.active && n >= 10 ? `✅ Приложение сохранено на устройстве (${n} файлов, ${esc(keys[keys.length - 1])}) — откроется без интернета.` : '⏳ Офлайн-копия ещё не готова — открой приложение один раз с интернетом.'}<br>${local ? `✅ Греческий голос установлен на устройстве — озвучка работает без интернета.` : voices.length ? '⚠️ Греческий голос только онлайн — без интернета озвучки не будет. Скачай голос: Настройки Android → Синтез речи → Google → Установить голосовые данные → Ελληνικά.' : ''}`;
+    el.innerHTML = `${reg?.active && n >= 10 ? `${tt('offlineStatus.prilozhenieSohranenoNaUstroystve', { n, v: esc(keys[keys.length - 1]) })}` : tt('offlineStatus.oflaynKopiyaEscheNe')}<br>${local ? `${tt('offlineStatus.voiceLocal')}` : voices.length ? tt('offlineStatus.voiceOnline') : ''}`;
   } catch { el.textContent = ''; }
 }
 
-const fmtGap = s => (s === 0 ? 'без ограничения' : `раз в ${s < 60 ? `${s} с` : `${Math.floor(s / 60)} мин${s % 60 ? ` ${s % 60} с` : ''}`}`);
+const fmtGap = s => (s === 0 ? tt('fmtGap.bezOgranicheniya') : `${tt('fmtGap.razV', { v: s < 60 ? `${tt('fmtGap.s', { s })}` : `${tt('fmtGap.min', { v: Math.floor(s / 60), v2: s % 60 ? ` ${tt('fmtGap.s2', { v: s % 60 })}` : '' })}` })}`);
 
 const IO_KEYS = ['gt.settings', 'gt.modeSettings', 'gt.opts', 'gt.stats', 'gt.items', 'gt.days', 'gt.cheer', 'gt.usedMsg', 'gt.progHist', 'gt.msgSeen', 'gt.optsFold', 'gt.refFull', 'gt.activity', 'gt.confuse', 'gt.msgText'];
 function snapshot() {
@@ -1293,7 +1293,7 @@ const fillMerge = (cur, inc, override) => {
 };
 async function importData(text, overrideSettings) {
   const p = JSON.parse(text);
-  if (!p || p.app !== course.id || !isObj(p.data)) throw new Error('Это не файл экспорта тренажёра');
+  if (!p || p.app !== course.id || !isObj(p.data)) throw new Error(tt('importData.etoNeFaylEksporta'));
   const cur = snapshot(), inc = p.data;
   localStorage.setItem('gt.backup', JSON.stringify(cur));
   const next = { ...cur };
@@ -1316,14 +1316,14 @@ async function importData(text, overrideSettings) {
 
 function collectionHtml() {
   const st = msgStats([...allLists(), ...allLists(notifyPack())]);
-  const row = (k, label) => (st[k] ? `${label}: <b>${st[k].seen} из ${st[k].total}</b>` : '');
-  return `<p class="hint collection">Коллекция фраз: ${[row('c', 'обычные'), row('r', '✨ редкие'), row('e', '💎 легендарные')].filter(Boolean).join(' · ')}<br>Обычные крутятся постоянно, редкие выпадают раз в пару дней, легендарные — раз в одну-две недели.</p><a class="wide btnlink" href="#/hall">🏛 Зал фраз</a><a class="wide btnlink" href="#/cards">🃏 Выбор карточек</a>`;
+  const row = (k, label) => (st[k] ? `${label}: <b>${tt('collectionHtml.iz', { v: st[k].seen, v2: st[k].total })}</b>` : '');
+  return `<p class="hint collection">${tt('collectionHtml.kollektsiyaFraz', { v: [row('c', tt('collectionHtml.obychnye')), row('r', tt('collectionHtml.redkie')), row('e', tt('collectionHtml.legendarnye'))].filter(Boolean).join(' · ') })}<br>${tt('collectionHtml.obychnyeKrutyatsyaPostoyannoRedk')}</p><a class="wide btnlink" href="#/hall">${tt('collectionHtml.zalFraz')}</a><a class="wide btnlink" href="#/cards">${tt('collectionHtml.vyborKartochek')}</a>`;
 }
 
 function renderCards() {
-  title.textContent = 'Выбор карточек';
+  title.textContent = tt('cards.vyborKartochek');
   const off = () => settings.topicsOff || [];
-  const n = k => `${k} ${plural(k, 'карточка', 'карточки', 'карточек')}`;
+  const n = k => `${k} ${plural(k, tt('startExam.kartochka'), tt('startExam.kartochki'), tt('startExam.kartochek'))}`;
   let roots, kids, names, count;
   const scan = () => {
     const cp = cheerPack() || {}, np = notifyPack() || {};
@@ -1339,8 +1339,8 @@ function renderCards() {
     scan();
     const o = off();
     const lib = libInfo(LIB_DEFAULT);
-    view.innerHTML = `<section class="cards"><h2>Библиотеки</h2><label class="row"><input type="checkbox" data-lib ${libOn() ? 'checked' : ''}> <b>${esc(lib?.name || 'Общая библиотека табличек')}</b></label><p class="hint">Аниме, факты и общие фразы. Лежит отдельно: <a href="https://github.com/arseniiyamnii/study-notifications" target="_blank" rel="noopener">study-notifications</a>.</p></section>
-      <h2>Темы</h2><p class="hint">Какие таблички и напоминания показывать. Выключенные не выпадают, но уже открытые остаются в зале фраз. Карточка с двумя темами, например аниме и греческий, выпадает, только если включены обе.</p>
+    view.innerHTML = `<section class="cards"><h2>${tt('cards.biblioteki')}</h2><label class="row"><input type="checkbox" data-lib ${libOn() ? 'checked' : ''}> <b>${esc(lib?.name || tt('cards.obschayaBibliotekaTablichek'))}</b></label><p class="hint">${tt('cards.animeFaktyIObschie')} <a href="https://github.com/arseniiyamnii/study-notifications" target="_blank" rel="noopener">study-notifications</a>.</p></section>
+      <h2>${tt('cards.temy')}</h2><p class="hint">${tt('cards.topicsHint')}</p>
       ${roots.map(r => {
         const ks = kids(r);
         if (!ks.length) return `<section class="cards"><label class="row"><input type="checkbox" data-t="${esc(r)}" ${topicOn(r, o) ? 'checked' : ''}> <b>${esc(names[r])}</b> <small>${n(count[r] || 0)}</small></label></section>`;
@@ -1375,24 +1375,24 @@ function renderCards() {
 }
 
 function renderHall() {
-  title.textContent = 'Зал фраз';
+  title.textContent = tt('hall.zalFraz');
   view.innerHTML = hallHtml();
 }
 function hallHtml() {
   const cp = cheerPack() || {}, np = notifyPack() || {};
   const groups = [
-    ['🎉 Похвала за ответ', cp.praise],
-    ['🤗 Поддержка после ошибки', cp.comfort],
-    ['🏆 Серии подряд', [...(cp.streak || []), ...(cp.streakAny || []), ...Object.values(cp.streakN || {}).flat()]],
-    ['🔥 Стрик дня', cp.celebrate],
-    ['🗂 Колода Anki пройдена', cp.deckDone],
-    ['🔔 Напоминания: норма не сделана', np.todo],
-    ['🔔 Напоминания: всё сделано', np.done],
+    [tt('hallHtml.pohvalaZaOtvet'), cp.praise],
+    [tt('hallHtml.podderzhkaPosleOshibki'), cp.comfort],
+    [tt('hallHtml.seriiPodryad'), [...(cp.streak || []), ...(cp.streakAny || []), ...Object.values(cp.streakN || {}).flat()]],
+    [tt('hallHtml.strikDnya'), cp.celebrate],
+    [tt('hallHtml.kolodaAnkiProydena'), cp.deckDone],
+    [tt('hallHtml.napominaniyaNormaNeSdelana'), np.todo],
+    [tt('hallHtml.napominaniyaVseSdelano'), np.done],
   ].filter(([, l]) => l?.length);
   rememberSeen(groups.map(([, l]) => l));
   const known = new Set(groups.flatMap(([, l]) => l.map(msgKey)));
   const gone = Object.entries(seenTexts()).filter(([k]) => !known.has(k) && seenInfo({ k })).map(([k, m]) => ({ ...m, k }));
-  if (gone.length && cp.praise && np.todo) groups.push(['📦 Из отключённых тем', gone]);
+  if (gone.length && cp.praise && np.todo) groups.push([tt('hallHtml.izOtklyuchennyhTem'), gone]);
   const ORDER = { e: 0, r: 1, c: 2 };
   const text = m => {
     if (typeof m === 'string') return `<b>${esc(m.replaceAll('{n}', 'N'))}</b>`;
@@ -1408,21 +1408,21 @@ function hallHtml() {
     const got = items.filter(x => x.s).sort((a, b) => ORDER[a.t] - ORDER[b.t] || b.s[1] - a.s[1]);
     const left = { c: 0, r: 0, e: 0 };
     for (const x of items) { total[x.t][1]++; if (x.s) total[x.t][0]++; else left[x.t]++; }
-    const locked = [['c', 'обычных'], ['r', '✨ редких'], ['e', '💎 легендарных']].filter(([k]) => left[k]).map(([k, l]) => `${left[k]} ${l}`).join(' · ');
-    return `<section class="hall"><h2>${name} <small>${got.length} из ${items.length}</small></h2>
-      ${got.map(x => `<div class="hitem rar-${x.t}">${x.t !== 'c' ? `<i class="rbadge">${RARITY[x.t].badge}</i>` : ''}${text(x.m)}<small>×${x.s[1]} · последний раз ${new Date(x.s[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</small></div>`).join('') || '<p class="hint">Пока ни одной.</p>'}
-      ${locked ? `<div class="hitem locked">🔒 Ещё не выпадали: ${locked}</div>` : ''}
+    const locked = [['c', tt('hallHtml.obychnyh')], ['r', tt('hallHtml.redkih')], ['e', tt('hallHtml.legendarnyh')]].filter(([k]) => left[k]).map(([k, l]) => `${left[k]} ${l}`).join(' · ');
+    return `<section class="hall"><h2>${name} <small>${tt('hallHtml.iz', { length: got.length, length2: items.length })}</small></h2>
+      ${got.map(x => `<div class="hitem rar-${x.t}">${x.t !== 'c' ? `<i class="rbadge">${RARITY[x.t].badge}</i>` : ''}${text(x.m)}<small>${tt('hallHtml.posledniyRaz', { v: x.s[1], v2: new Date(x.s[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) })}</small></div>`).join('') || `<p class="hint">${tt('hallHtml.pokaNiOdnoy')}</p>`}
+      ${locked ? `<div class="hitem locked">${tt('hallHtml.escheNeVypadali', { locked })}</div>` : ''}
     </section>`;
   }).join('');
-  const sum = [['c', 'обычные'], ['r', '✨ редкие'], ['e', '💎 легендарные']].map(([k, l]) => `${l} ${total[k][0]}/${total[k][1]}`).join(' · ');
-  return `<p class="hint">Здесь только те фразы, что уже выпадали. Остальные скрыты, пока не встретишь их сам. ${sum}</p>${html}`;
+  const sum = [['c', tt('collectionHtml.obychnye')], ['r', tt('collectionHtml.redkie')], ['e', tt('collectionHtml.legendarnye')]].map(([k, l]) => `${l} ${total[k][0]}/${total[k][1]}`).join(' · ');
+  return `<p class="hint">${tt('hallHtml.zdesTolkoTeFrazy', { sum })}</p>${html}`;
 }
 
 const fmtMin = ms => {
   const m = Math.round(ms / 60000);
-  if (ms > 0 && m < 1) return '<1 мин';
-  if (m < 60) return `${m} мин`;
-  return `${Math.floor(m / 60)} ч ${m % 60 ? `${m % 60} мин` : ''}`.trim();
+  if (ms > 0 && m < 1) return tt('fmtMin.1Min');
+  if (m < 60) return `${tt('fmtMin.min', { m })}`;
+  return `${tt('fmtMin.ch', { v: Math.floor(m / 60), v2: m % 60 ? `${tt('fmtMin.min2', { v: m % 60 })}` : '' })}`.trim();
 };
 const fmtNum = v => (v >= 10 || Number.isInteger(v) ? String(Math.round(v)) : v.toFixed(1).replace('.', ','));
 function avgOver(keys, fn, since) {
@@ -1431,7 +1431,7 @@ function avgOver(keys, fn, since) {
   return ks.reduce((a, k) => a + fn(k), 0) / ks.length;
 }
 function statRow(label, today, fn, since, fmt) {
-  const cells = [['Сегодня', today], ['Вчера', avgOver(pastDays(1), fn, since)], ['Ср. 3 дня', avgOver(pastDays(3), fn, since)], ['Ср. 7 дней', avgOver(pastDays(7), fn, since)]];
+  const cells = [[tt('statRow.segodnya'), today], [tt('statRow.vchera'), avgOver(pastDays(1), fn, since)], [tt('statRow.sr3Dnya'), avgOver(pastDays(3), fn, since)], [tt('statRow.sr7Dney'), avgOver(pastDays(7), fn, since)]];
   return `<h3>${label}</h3><div class="stgrid">${cells.map(([l, v], i) => `<div class="stcell${i ? '' : ' now'}"><b>${v == null ? '—' : fmt(v)}</b><small>${l}</small></div>`).join('')}</div>`;
 }
 function confuseStatsHtml() {
@@ -1442,16 +1442,16 @@ function confuseStatsHtml() {
     const inG = new Set(gs.flat().map(x => x.id));
     const rest = bl.filter(x => !inG.has(x.id));
     return `<div class="stanki"><b>${esc(m ? m.title : id)}</b>${gs.map(g => `<div class="confuse">${g.map(x => `<div><span class="${x.greek ? 'greek' : ''}">${esc(x.whom)}</span> <small>✗${x.bad} · ✓${x.run}/${CLEAR_RUN}</small></div>`).join('')}</div>`).join('')}
-      ${rest.length ? `<details><summary>Ещё ошибки: ${rest.length}</summary>${rest.map(x => `<div><span class="${x.greek ? 'greek' : ''}">${esc(x.whom)}</span> <small>✗${x.bad} · ✓${x.run}/${CLEAR_RUN}</small></div>`).join('')}</details>` : ''}</div>`;
+      ${rest.length ? `<details><summary>${tt('confuseStatsHtml.escheOshibki', { length: rest.length })}</summary>${rest.map(x => `<div><span class="${x.greek ? 'greek' : ''}">${esc(x.whom)}</span> <small>✗${x.bad} · ✓${x.run}/${CLEAR_RUN}</small></div>`).join('')}</details>` : ''}</div>`;
   }).filter(Boolean);
-  return blocks.length ? `<h3>🔀 Что я путаю</h3><p class="hint">Ошибки в заданиях с выбором ответа. Если путаешь одно и то же дважды, варианты собираются в группу. Ответ уходит из списка после ${CLEAR_RUN} верных подряд.</p>${blocks.join('')}` : '';
+  return blocks.length ? `<h3>${tt('confuseStatsHtml.chtoYaPutayu')}</h3><p class="hint">${tt('confuseStatsHtml.oshibkiVZadaniyahS', { CLEAR_RUN })}</p>${blocks.join('')}` : '';
 }
 
 function renderStats() {
-  title.textContent = 'Статистика';
+  title.textContent = tt('stats.statistika');
   const act = activity();
   const today = actDay();
-  const tt = k => dayTotals(act[k]);
+  const totalsOf = k => dayTotals(act[k]);
   const firstAct = Object.keys(act).sort()[0] || today;
   const firstDay = Object.keys(days).sort()[0] || today;
   const accs = ankiAccounts();
@@ -1465,9 +1465,9 @@ function renderStats() {
     `<tr><td>🗂 ${esc(accName(id))}<small>Anki</small></td><td>${b.n}</td><td>${b.n ? Math.round(100 * b.ok / b.n) + '%' : ''}</td><td>${fmtMin(b.ms)}</td></tr>`);
   const rows = [...modeRows, ...ankiRows];
   const chartDays = [today, ...pastDays(13)].reverse();
-  const maxMs = Math.max(60000, ...chartDays.map(k => tt(k).ms));
+  const maxMs = Math.max(60000, ...chartDays.map(k => totalsOf(k).ms));
   const chart = chartDays.map(k => {
-    const t = tt(k), d = new Date(k + 'T12:00');
+    const t = totalsOf(k), d = new Date(k + 'T12:00');
     const h = v => (100 * v / maxMs).toFixed(1);
     return `<div class="stbar${k === today ? ' now' : ''}" title="${k}: ${fmtMin(t.ms)}"><span>${t.ms ? Math.round(t.ms / 60000) : ''}</span><div class="stcol"><i class="anki" style="height:${h(t.ankiMs)}%"></i><i class="pwa" style="height:${h(t.pwaMs)}%"></i></div><small>${d.getDate()}</small></div>`;
   }).join('');
@@ -1476,125 +1476,125 @@ function renderStats() {
     const left = a.counts ? a.counts.new + a.counts.learn + a.counts.review : null;
     const wk = pastDays(7).reduce((s, k) => s + (act[k]?.a?.[a.id]?.n || 0), 0);
     return `<div class="stanki"><b>🗂 ${esc(a.name)}</b>
-      <span>Осталось на сегодня: ${a.counts ? `<span class="new">${a.counts.new}</span> · <span class="lrn">${a.counts.learn}</span> · <span class="rev">${a.counts.review}</span>${left === 0 ? ' ✓' : ''}` : '—'}</span>
-      <span>Сегодня: ${b ? `${b.n} ${plural(b.n, 'карточка', 'карточки', 'карточек')} · ${fmtMin(b.ms)} · ~${(b.ms / b.n / 1000).toFixed(1).replace('.', ',')} с на карточку` : 'ещё не занимался'}</span>
-      <span>За прошлые 7 дней: ${wk} ${plural(wk, 'карточка', 'карточки', 'карточек')}</span></div>`;
+      <span>${tt('stats.ostalosNaSegodnya', { v: a.counts ? `<span class="new">${a.counts.new}</span> · <span class="lrn">${a.counts.learn}</span> · <span class="rev">${a.counts.review}</span>${left === 0 ? ' ✓' : ''}` : '—' })}</span>
+      <span>${tt('stats.segodnya', { v: b ? `${tt('stats.sNaKartochku', { n: b.n, v: plural(b.n, tt('startExam.kartochka'), tt('startExam.kartochki'), tt('startExam.kartochek')), v2: fmtMin(b.ms), v3: (b.ms / b.n / 1000).toFixed(1).replace('.', ',') })}` : tt('stats.escheNeZanimalsya') })}</span>
+      <span>${tt('stats.zaProshlye7Dney', { wk, v: plural(wk, tt('startExam.kartochka'), tt('startExam.kartochki'), tt('startExam.kartochek')) })}</span></div>`;
   }).join('');
   const allTime = MODES.filter(m => stats[m.id]?.total).map(m => {
     const s = stats[m.id];
     return `<tr><td>${esc(m.title)}<small>${esc(m.group)}</small></td><td>${s.total}</td><td>${Math.round(100 * s.ok / s.total)}%</td><td>${progressText(m, optsFor(m))}</td></tr>`;
   }).join('');
-  const t0 = tt(today);
+  const t0 = totalsOf(today);
   view.innerHTML = overallHtml().replace('<a class="overall" href="#/stats">', '<div class="overall">').replace(/<div class="ovmore">.*?<\/div>\s*<\/a>/s, '</div>')
     + `<section class="stats">
-      ${statRow('⏱ Время занятий', t0.ms, k => tt(k).ms, firstAct, fmtMin)}
-      ${statRow('✅ Правильных ответов в тренажёре', days[dayKey()] || 0, k => days[k] || 0, firstDay, fmtNum)}
-      ${statRow('🗂 Карточек Anki', t0.ankiN, k => tt(k).ankiN, firstAct, fmtNum)}
-      <p class="hint">Средние считаются по прошлым дням без сегодняшнего, включая дни без занятий. Время — пока идут ответы: паузы дольше минуты не считаются. Время собирается с версии 95, раньше его не было.</p>
-      <h3>📅 Последние 14 дней, минут</h3>
+      ${statRow(tt('stats.vremyaZanyatiy'), t0.ms, k => totalsOf(k).ms, firstAct, fmtMin)}
+      ${statRow(tt('stats.pravilnyhOtvetovVTrenazhere'), days[dayKey()] || 0, k => days[k] || 0, firstDay, fmtNum)}
+      ${statRow(tt('stats.kartochekAnki'), t0.ankiN, k => totalsOf(k).ankiN, firstAct, fmtNum)}
+      <p class="hint">${tt('stats.srednieSchitayutsyaPoProshlym')}</p>
+      <h3>${tt('stats.poslednie14DneyMinut')}</h3>
       <div class="stchart">${chart}</div>
-      <p class="hint center"><span class="lg pwa"></span> тренажёр · <span class="lg anki"></span> Anki</p>
-      <h3>📝 Сегодня</h3>
-      ${rows.length ? `<table class="sttab"><tr><th></th><th>ответов</th><th>верно</th><th>время</th></tr>${rows.join('')}</table>` : '<p class="hint">Сегодня ещё не занимался.</p>'}
+      <p class="hint center"><span class="lg pwa"></span> ${tt('stats.trenazher')} <span class="lg anki"></span> Anki</p>
+      <h3>${tt('stats.segodnya2')}</h3>
+      ${rows.length ? `<table class="sttab"><tr><th></th><th>${tt('stats.otvetov')}</th><th>${tt('stats.verno')}</th><th>${tt('stats.vremya')}</th></tr>${rows.join('')}</table>` : `<p class="hint">${tt('stats.segodnyaEscheNeZanimalsya')}</p>`}
       ${accs.length ? `<h3>🗂 Anki</h3>${ankiCards}` : ''}
       ${confuseStatsHtml()}
-      ${allTime ? `<h3>📚 Тренажёр за всё время</h3><table class="sttab"><tr><th></th><th>ответов</th><th>верно</th><th>выучено</th></tr>${allTime}</table>` : ''}
+      ${allTime ? `<h3>${tt('stats.trenazherZaVseVremya')}</h3><table class="sttab"><tr><th></th><th>${tt('stats.otvetov')}</th><th>${tt('stats.verno')}</th><th>${tt('stats.vyucheno')}</th></tr>${allTime}</table>` : ''}
     </section>
-    <section><h2>🏛 Зал фраз</h2>${hallHtml()}</section>`;
+    <section><h2>${tt('collectionHtml.zalFraz')}</h2>${hallHtml()}</section>`;
 }
 
-const freqLabel = v => (+v ? `×${(+v).toFixed(1).replace('.', ',')}` : 'выключен');
+const freqLabel = v => (+v ? `×${(+v).toFixed(1).replace('.', ',')}` : tt('freqLabel.vyklyuchen'));
 function toastMulLabel(m) {
-  const ex = readMs(['Μπράβο! Συνέχισε έτσι', '«Браво! Продолжай в том же духе»'], m) / 1000;
-  return `×${(+m).toFixed(1).replace('.', ',')} · пример ~${ex.toFixed(1).replace('.', ',')} с`;
+  const ex = readMs(['Μπράβο! Συνέχισε έτσι', tt('toastMulLabel.bravoProdolzhayVTom')], m) / 1000;
+  return `${tt('toastMulLabel.primerS', { v: (+m).toFixed(1).replace('.', ','), v2: ex.toFixed(1).replace('.', ',') })}`;
 }
 function renderSettings(modeId) {
   const mode = MODES.find(m => m.id === modeId);
-  title.textContent = mode ? `Настройки: ${mode.title}` : 'Общие настройки';
+  title.textContent = mode ? `${tt('settings.nastroyki', { title: mode.title })}` : tt('settings.obschieNastroyki');
   const tts = 'speechSynthesis' in window;
   const c = cfg();
   const own = mode ? modeSettings[mode.id] || {} : null;
-  const mark = k => (own && k in own ? ' <span class="own">своё</span>' : '');
+  const mark = k => (own && k in own ? ` <span class="own">${tt('settings.svoe')}</span>` : '');
   view.innerHTML = `
     <section class="settings">
-      ${!tts ? `<p class="warn">Браузер не поддерживает синтез речи. Открой в Chrome.</p>` : ''}
-      ${tts && !voices.length ? `<div class="warn">Греческий голос не найден. На Android: Настройки → Система → Язык и ввод → Синтез речи → Google → ⚙ → Установить голосовые данные → Ελληνικά. Потом перезапусти Chrome.</div>` : ''}
+      ${!tts ? `<p class="warn">${tt('settings.brauzerNePodderzhivaetSintez')}</p>` : ''}
+      ${tts && !voices.length ? `<div class="warn">${tt('settings.voiceNotFound')}</div>` : ''}
       <p class="hint">${mode
-        ? `Действуют только в упражнении «${esc(mode.title)}». Что не меняешь здесь, берётся из <a href="#/settings">общих настроек</a>.`
-        : 'Общие настройки для всех упражнений. В каждом упражнении можно задать свои: ⚙ внутри упражнения.'}</p>
-      ${mode ? '' : `<label>Голос
-        <select id="voice">${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === settings.voice ? 'selected' : ''}>${esc(v.name)}${v.localService ? '' : ' (онлайн)'}</option>`).join('') || '<option>—</option>'}</select>
+        ? `${tt('settings.deystvuyutTolkoVUprazhnenii', { v: esc(mode.title) })} <a href="#/settings">${tt('settings.obschihNastroek')}</a>.`
+        : tt('settings.obschieNastroykiDlyaVseh')}</p>
+      ${mode ? '' : `<label>${tt('settings.golos')}
+        <select id="voice">${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === settings.voice ? 'selected' : ''}>${esc(v.name)}${v.localService ? '' : tt('settings.onlayn')}</option>`).join('') || '<option>—</option>'}</select>
       </label>`}
-      <label>Скорость речи: <b id="rateV">${c.rate.toFixed(2)}</b>${mark('rate')}
+      <label>${tt('settings.skorostRechi')} <b id="rateV">${c.rate.toFixed(2)}</b>${mark('rate')}
         <input type="range" id="rate" min="0.5" max="1.3" step="0.05" value="${c.rate}">
       </label>
-      <label class="row"><input type="checkbox" id="autoplay" ${c.autoplay ? 'checked' : ''}> Проигрывать задание сразу${mark('autoplay')}</label>
-      ${!mode || mode.sayExOpt ? `<label class="row"><input type="checkbox" id="sayEx" ${c.sayEx ? 'checked' : ''}> В заданиях со словами озвучивать и пример${mark('sayEx')}</label>
-      <p class="hint">Выключи — будет звучать только само слово. Пример всё равно можно прослушать, нажав на него.</p>` : ''}
-      <label>Пауза между сочетанием и словом: <b id="seqV">${c.seqPause.toFixed(1)} с</b>${mark('seqPause')}
+      <label class="row"><input type="checkbox" id="autoplay" ${c.autoplay ? 'checked' : ''}> ${tt('settings.proigryvatZadanieSrazu', { v: mark('autoplay') })}</label>
+      ${!mode || mode.sayExOpt ? `<label class="row"><input type="checkbox" id="sayEx" ${c.sayEx ? 'checked' : ''}> ${tt('settings.vZadaniyahSoSlovami', { v: mark('sayEx') })}</label>
+      <p class="hint">${tt('settings.vyklyuchiBudetZvuchatTolko')}</p>` : ''}
+      <label>${tt('settings.pauzaMezhduSochetaniemI')} <b id="seqV">${tt('fmtGap.s2', { v: c.seqPause.toFixed(1) })}</b>${mark('seqPause')}
         <input type="range" id="seq" min="0" max="3" step="0.1" value="${c.seqPause}">
       </label>
-      <label class="row"><input type="checkbox" id="autoNext" ${c.autoNext ? 'checked' : ''}> Сразу дальше после правильного ответа${mark('autoNext')}</label>
-      <label class="row"><input type="checkbox" id="tapNext" ${c.tapNext ? 'checked' : ''}> Повторный тап по любому варианту ответа = «Дальше»${mark('tapNext')}</label>
-      <label class="row"><input type="checkbox" id="swipe" ${c.swipe ? 'checked' : ''}> Свайп влево/вправо: до ответа — «Не знаю», после — «Дальше»${mark('swipe')}</label>
-      <p class="hint">Для управления одним пальцем. Свайп от самого края экрана не считается — там системный жест «назад».</p>
-      <label class="row"><input type="checkbox" id="waitSpeech" ${c.waitSpeech ? 'checked' : ''}> Не переключать, пока идёт озвучка${mark('waitSpeech')}</label>
-      <label class="row"><input type="checkbox" id="varyRepeat" ${c.varyRepeat ? 'checked' : ''}> Новый пример при повторе ошибки${mark('varyRepeat')}</label>
-      <p class="hint">Ошибка встаёт в круг из ${RING_SIZE} заданий и повторяется каждые ${RING_SIZE} вопросов, пока не ответишь правильно ${RING_HITS} раза подряд. Если галочка снята — повторяется та же фраза; если стоит — то же слово в другом примере (где примеры есть).</p>
-      <label>Сужать круг: <b id="ringShrinkV">${ringText(c.ringShrink, 'ошибки', 'ошибок')}</b>${mark('ringShrink')}
+      <label class="row"><input type="checkbox" id="autoNext" ${c.autoNext ? 'checked' : ''}> ${tt('settings.srazuDalshePoslePravilnogo', { v: mark('autoNext') })}</label>
+      <label class="row"><input type="checkbox" id="tapNext" ${c.tapNext ? 'checked' : ''}> ${tt('settings.povtornyyTapPoLyubomu', { v: mark('tapNext') })}</label>
+      <label class="row"><input type="checkbox" id="swipe" ${c.swipe ? 'checked' : ''}> ${tt('settings.svaypVlevoVpravoDo', { v: mark('swipe') })}</label>
+      <p class="hint">${tt('settings.dlyaUpravleniyaOdnimPaltsem')}</p>
+      <label class="row"><input type="checkbox" id="waitSpeech" ${c.waitSpeech ? 'checked' : ''}> ${tt('settings.nePereklyuchatPokaIdet', { v: mark('waitSpeech') })}</label>
+      <label class="row"><input type="checkbox" id="varyRepeat" ${c.varyRepeat ? 'checked' : ''}> ${tt('settings.novyyPrimerPriPovtore', { v: mark('varyRepeat') })}</label>
+      <p class="hint">${tt('settings.oshibkaVstaetVKrug', { RING_SIZE, RING_SIZE2: RING_SIZE, RING_HITS })}</p>
+      <label>${tt('settings.suzhatKrug')} <b id="ringShrinkV">${ringText(c.ringShrink, tt('examResult.oshibki'), tt('examResult.oshibok'))}</b>${mark('ringShrink')}
         <input type="range" id="ringShrink" min="0" max="20" step="1" value="${c.ringShrink}">
       </label>
-      <label>Расширять круг: <b id="ringGrowV">${ringText(c.ringGrow, 'правильного', 'правильных')}</b>${mark('ringGrow')}
+      <label>${tt('settings.rasshiryatKrug')} <b id="ringGrowV">${ringText(c.ringGrow, tt('settings.pravilnogo'), tt('settings.pravilnyh'))}</b>${mark('ringGrow')}
         <input type="range" id="ringGrow" min="0" max="10" step="1" value="${c.ringGrow}">
       </label>
-      <p class="hint">Если долго не получается, круг сужается на одно задание — с ${RING_SIZE} до ${RING_MIN}: трудные слова возвращаются чаще, а лишние уходят. Серия правильных снова расширяет его до ${RING_SIZE}. «Не знаю» и подсмотренный ответ считаются ошибкой. 0 — не менять размер.</p>
-      <label class="row"><input type="checkbox" id="cheer" ${c.cheer ? 'checked' : ''}> Подбадривать${mark('cheer')}</label>
-      <label>Табличка примерно каждые <b id="cheerEveryV">${c.cheerEvery}</b> ответов${mark('cheerEvery')}
+      <p class="hint">${tt('settings.esliDolgoNePoluchaetsya', { RING_SIZE, RING_MIN, RING_SIZE2: RING_SIZE })}</p>
+      <label class="row"><input type="checkbox" id="cheer" ${c.cheer ? 'checked' : ''}> ${tt('settings.podbadrivat', { v: mark('cheer') })}</label>
+      <label>${tt('settings.tablichkaPrimernoKazhdye')} <b id="cheerEveryV">${c.cheerEvery}</b> ${tt('settings.otvetov', { v: mark('cheerEvery') })}
         <input type="range" id="cheerEvery" min="2" max="30" step="1" value="${c.cheerEvery}">
       </label>
-      <label>Не чаще чем: <b id="cheerGapV">${fmtGap(c.cheerGap)}</b>${mark('cheerGap')}
+      <label>${tt('settings.neChascheChem')} <b id="cheerGapV">${fmtGap(c.cheerGap)}</b>${mark('cheerGap')}
         <input type="range" id="cheerGap" min="0" max="600" step="15" value="${c.cheerGap}">
       </label>
-      <p class="hint">Таблички за серию правильных подряд (5, 10, 15…) показываются всегда.</p>
-      <label class="row"><input type="checkbox" id="cheerSound" ${c.cheerSound ? 'checked' : ''}> Звуки и фанфары${mark('cheerSound')}</label>
-      <label class="row"><input type="checkbox" id="dingOn" ${c.ding ? 'checked' : ''}> «Дзынь» на правильный ответ${mark('ding')}</label>
-      <p class="hint">Длина звука зависит от темпа: когда правильные ответы идут часто, дзынь короткий; если правильного давно не было — длиннее. Темп считается по ответам за последние сутки.</p>
-      <label>Сколько держатся таблички: <b id="toastV">${toastMulLabel(c.toastMul)}</b>${mark('toastMul')}
+      <p class="hint">${tt('settings.tablichkiZaSeriyuPravilnyh')}</p>
+      <label class="row"><input type="checkbox" id="cheerSound" ${c.cheerSound ? 'checked' : ''}> ${tt('settings.zvukiIFanfary', { v: mark('cheerSound') })}</label>
+      <label class="row"><input type="checkbox" id="dingOn" ${c.ding ? 'checked' : ''}> ${tt('settings.dzynNaPravilnyyOtvet', { v: mark('ding') })}</label>
+      <p class="hint">${tt('settings.dlinaZvukaZavisitOt')}</p>
+      <label>${tt('settings.skolkoDerzhatsyaTablichki')} <b id="toastV">${toastMulLabel(c.toastMul)}</b>${mark('toastMul')}
         <input type="range" id="toastMul" min="0.5" max="3" step="0.1" value="${c.toastMul}">
       </label>
-      <p class="hint">Время зависит от длины текста: считаются буквы и слова, греческие — вдвое медленнее русских (как читает изучающий язык). Ползунок только ускоряет или замедляет: ×1 — обычный темп, ×2 — вдвое дольше.</p>
-      <label>Учёт редкости: <b id="toastFreqV">${freqLabel(c.toastFreq)}</b>${mark('toastFreq')}
+      <p class="hint">${tt('settings.toastTimeHint')}</p>
+      <label>${tt('settings.uchetRedkosti')} <b id="toastFreqV">${freqLabel(c.toastFreq)}</b>${mark('toastFreq')}
         <input type="range" id="toastFreq" min="0" max="2" step="0.1" value="${c.toastFreq}">
       </label>
-      <p class="hint">Привычные фразы, которые видел уже много раз, пролетают быстрее (до −35%), новые и редкие держатся дольше: впервые +25%, ✨ редкая ×1,3, 💎 легендарная ×1,6. 0 — не учитывать. Нажатие на табличку всегда закрывает её сразу.</p>
-      ${mode ? '' : `<button class="wide ghost2" id="testCeleb">🎉 Показать праздник стрика</button>${collectionHtml()}`}
-      <label>Задержка перед следующим (считается от ответа): <b id="delayV">${c.autoNextDelay.toFixed(1)} с</b>${mark('autoNextDelay')}
+      <p class="hint">${tt('settings.privychnyeFrazyKotoryeVidel')}</p>
+      ${mode ? '' : `<button class="wide ghost2" id="testCeleb">${tt('settings.pokazatPrazdnikStrika')}</button>${collectionHtml()}`}
+      <label>${tt('settings.zaderzhkaPeredSleduyuschimSchita')} <b id="delayV">${tt('fmtGap.s2', { v: c.autoNextDelay.toFixed(1) })}</b>${mark('autoNextDelay')}
         <input type="range" id="delay" min="0" max="5" step="0.1" value="${c.autoNextDelay}">
       </label>
-      <button class="wide" id="test">🔊 Проверить голос</button>
+      <button class="wide" id="test">${tt('settings.proveritGolos')}</button>
       <p class="hint" id="diag"></p>
       ${mode ? '' : appSectionHtml()}
-      ${mode ? '' : `${canNotify() ? `<h2>Напоминания</h2>
-      <label class="row"><input type="checkbox" id="notify" ${notifyPrefs().on ? 'checked' : ''}> Напоминать позаниматься</label>
-      <label>Во сколько (через запятую)
+      ${mode ? '' : `${canNotify() ? `<h2>${tt('settings.napominaniya')}</h2>
+      <label class="row"><input type="checkbox" id="notify" ${notifyPrefs().on ? 'checked' : ''}> ${tt('settings.napominatPozanimatsya')}</label>
+      <label>${tt('settings.voSkolkoCherezZapyatuyu')}
         <input id="notifyTimes" value="${esc(notifyPrefs().raw)}" placeholder="19:00, 21:30" inputmode="text">
       </label>
-      <label class="row"><input type="checkbox" id="notifyOffer" ${notifyPrefs().offer ? 'checked' : ''}> Если всё сделано — всё равно предлагать ещё</label>
-      <p class="hint">Не сделал норму дня (задания или карточки Anki) — напоминание с шуточными угрозами. Сделал — дружеский торг «ещё чуть-чуть». Тексты обновляются сами.</p>
-      <button class="wide ghost2" id="notifyTest">🔔 Прислать пробное через 5 секунд</button>
-      <p class="hint" id="notifyMsg"></p>` : ''}${canWidget() ? `<h2>Виджет</h2>
-      <p class="hint">Долгий тап на рабочем столе → Виджеты → «Учёба». В размере 1×1 это цветная иконка с числом — сколько ещё сделать сегодня (правильные ответы + карточки Anki). Цвет сам перетекает от зелёного к красному: ночью и утром зелёный, а к 23:50 всё должно быть сделано. Если растянуть вширь — покажет разбивку по греческому и каждому блоку Anki. AnkiDroid виджет проверяет сам раз в полчаса.</p>` : ''}`}
-      ${mode ? `<button class="wide ghost2" id="resetMode">Вернуть общие настройки</button>
-        <a class="wide btnlink" href="#/mode/${mode.id}">К упражнению</a>` : `<h2>Перенос между браузерами</h2>
-      <p class="hint">Экспорт сохраняет файл со всем прогрессом и настройками. Импорт ничего не стирает: прогресс объединяется с текущим (по каждой карточке берётся лучший результат), дни стрика — тоже.</p>
-      <button class="wide" id="exportBtn">⬇️ Экспорт в файл</button>
-      <button class="wide ghost2" id="importBtn">⬆️ Импорт из файла</button>
+      <label class="row"><input type="checkbox" id="notifyOffer" ${notifyPrefs().offer ? 'checked' : ''}> ${tt('settings.esliVseSdelanoVse')}</label>
+      <p class="hint">${tt('settings.neSdelalNormuDnya')}</p>
+      <button class="wide ghost2" id="notifyTest">${tt('settings.prislatProbnoeCherez5')}</button>
+      <p class="hint" id="notifyMsg"></p>` : ''}${canWidget() ? `<h2>${tt('settings.vidzhet')}</h2>
+      <p class="hint">${tt('settings.widgetHint')}</p>` : ''}`}
+      ${mode ? `<button class="wide ghost2" id="resetMode">${tt('settings.vernutObschieNastroyki')}</button>
+        <a class="wide btnlink" href="#/mode/${mode.id}">${tt('ref.kUprazhneniyu')}</a>` : `<h2>${tt('settings.perenosMezhduBrauzerami')}</h2>
+      <p class="hint">${tt('settings.eksportSohranyaetFaylSo')}</p>
+      <button class="wide" id="exportBtn">${tt('settings.eksportVFayl')}</button>
+      <button class="wide ghost2" id="importBtn">${tt('settings.importIzFayla')}</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
-      ${localStorage.getItem('gt.backup') ? '<button class="wide ghost2" id="undoImport">↩️ Отменить последний импорт</button>' : ''}
+      ${localStorage.getItem('gt.backup') ? `<button class="wide ghost2" id="undoImport">${tt('settings.otmenitPosledniyImport')}</button>` : ''}
       <p class="hint" id="ioMsg"></p>
-      <button class="wide ghost" id="reset">Сбросить статистику</button>
-      <p class="hint">Установить как приложение: меню Chrome ⋮ → «Установить приложение» / «Добавить на главный экран». После первой загрузки работает без интернета.</p>
-      <p class="hint" id="offline">Проверяю офлайн-режим…</p>`}
+      <button class="wide ghost" id="reset">${tt('settings.sbrositStatistiku')}</button>
+      <p class="hint">${tt('settings.ustanovitKakPrilozhenieMenyu')}</p>
+      <p class="hint" id="offline">${tt('settings.proveryayuOflaynRezhim')}</p>`}
     </section>`;
   const set = (k, v) => {
     if (mode) {
@@ -1609,16 +1609,16 @@ function renderSettings(modeId) {
   $('#rate').oninput = e => { set('rate', +e.target.value); $('#rateV').textContent = (+e.target.value).toFixed(2); };
   $('#autoplay').onchange = e => set('autoplay', e.target.checked);
   $('#sayEx')?.addEventListener('change', e => set('sayEx', e.target.checked));
-  $('#seq').oninput = e => { set('seqPause', +e.target.value); $('#seqV').textContent = `${(+e.target.value).toFixed(1)} с`; };
-  $('#delay').oninput = e => { set('autoNextDelay', +e.target.value); $('#delayV').textContent = `${(+e.target.value).toFixed(1)} с`; };
+  $('#seq').oninput = e => { set('seqPause', +e.target.value); $('#seqV').textContent = `${tt('fmtGap.s2', { v: (+e.target.value).toFixed(1) })}`; };
+  $('#delay').oninput = e => { set('autoNextDelay', +e.target.value); $('#delayV').textContent = `${tt('fmtGap.s2', { v: (+e.target.value).toFixed(1) })}`; };
   $('#autoNext').onchange = e => set('autoNext', e.target.checked);
   $('#tapNext').onchange = e => set('tapNext', e.target.checked);
   $('#swipe').onchange = e => set('swipe', e.target.checked);
   $('#waitSpeech').onchange = e => set('waitSpeech', e.target.checked);
   $('#varyRepeat').onchange = e => set('varyRepeat', e.target.checked);
   $('#cheer').onchange = e => set('cheer', e.target.checked);
-  $('#ringShrink').oninput = e => { set('ringShrink', +e.target.value); $('#ringShrinkV').textContent = ringText(+e.target.value, 'ошибки', 'ошибок'); };
-  $('#ringGrow').oninput = e => { set('ringGrow', +e.target.value); $('#ringGrowV').textContent = ringText(+e.target.value, 'правильного', 'правильных'); };
+  $('#ringShrink').oninput = e => { set('ringShrink', +e.target.value); $('#ringShrinkV').textContent = ringText(+e.target.value, tt('examResult.oshibki'), tt('examResult.oshibok')); };
+  $('#ringGrow').oninput = e => { set('ringGrow', +e.target.value); $('#ringGrowV').textContent = ringText(+e.target.value, tt('settings.pravilnogo'), tt('settings.pravilnyh')); };
   $('#cheerEvery').oninput = e => { set('cheerEvery', +e.target.value); $('#cheerEveryV').textContent = e.target.value; cheerState.next = 0; };
   $('#cheerGap').oninput = e => { set('cheerGap', +e.target.value); $('#cheerGapV').textContent = fmtGap(+e.target.value); };
   $('#toastFreq').oninput = e => { set('toastFreq', +e.target.value); $('#toastFreqV').textContent = freqLabel(+e.target.value); };
@@ -1626,11 +1626,11 @@ function renderSettings(modeId) {
   if (!mode) $('#testCeleb').onclick = () => celebrate(true);
   if (!mode) {
     const nmsg = t => { const m = $('#notifyMsg'); if (m) m.textContent = t; };
-    const resched = async ask => { const p = await notifyPermission(ask); if (p !== 'granted' && notifyPrefs().on) nmsg('Нет разрешения на уведомления — разреши в настройках Android.'); else nmsg(''); progressChanged(); };
+    const resched = async ask => { const p = await notifyPermission(ask); if (p !== 'granted' && notifyPrefs().on) nmsg(tt('settings.netRazresheniyaNaUvedomleniya')); else nmsg(''); progressChanged(); };
     $('#notify')?.addEventListener('change', e => { settings.notify = e.target.checked; save('gt.settings', settings); resched(e.target.checked); });
     $('#notifyTimes')?.addEventListener('change', e => { settings.notifyTimes = e.target.value; save('gt.settings', settings); resched(false); });
     $('#notifyOffer')?.addEventListener('change', e => { settings.notifyOffer = e.target.checked; save('gt.settings', settings); resched(false); });
-    $('#notifyTest')?.addEventListener('click', async () => { nmsg((await testNotify()) ? 'Отправлено — придёт через 5 секунд.' : 'Нет разрешения на уведомления.'); resched(false); });
+    $('#notifyTest')?.addEventListener('click', async () => { nmsg((await testNotify()) ? tt('settings.otpravlenoPridetCherez5') : tt('settings.netRazresheniyaNaUvedomleniya2')); resched(false); });
   }
   $('#cheerSound').onchange = e => { set('cheerSound', e.target.checked); if (e.target.checked) fanfare(); };
   $('#dingOn').onchange = e => { set('ding', e.target.checked); if (e.target.checked) ding(0.5); };
@@ -1641,8 +1641,8 @@ function renderSettings(modeId) {
     const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
     refreshVoices();
     const v = voices.find(x => x.voiceURI === settings.voice) || voices[0];
-    const info = `Голосов всего: ${all.length}, греческих: ${voices.length}. Голос: ${v ? `${v.name}${v.localService ? '' : ' (онлайн)'}` : 'нет'}.`;
-    d.textContent = `${info} Говорю…`;
+    const info = `${tt('settings.voicesCount', { length: all.length, length2: voices.length, v: v ? `${v.name}${v.localService ? '' : tt('settings.onlayn')}` : tt('settings.net') })}`;
+    d.textContent = `${tt('settings.govoryu', { info })}`;
     lastSpeechError = '';
     const t0 = Date.now();
     let started = false;
@@ -1650,13 +1650,13 @@ function renderSettings(modeId) {
     u.lang = LANG.speech;
     if (v) u.voice = v;
     u.rate = cfg().rate;
-    u.onstart = () => { started = true; d.textContent = `${info} Речь началась.`; };
-    u.onend = () => { d.textContent = `${info} ✓ Речь прошла (${((Date.now() - t0) / 1000).toFixed(1)} с).`; };
-    u.onerror = e => { d.textContent = `${info} ✗ Ошибка синтеза: ${e.error}.`; };
+    u.onstart = () => { started = true; d.textContent = `${tt('settings.rechNachalas', { info })}`; };
+    u.onend = () => { d.textContent = `${tt('settings.rechProshlaS', { info, v: ((Date.now() - t0) / 1000).toFixed(1) })}`; };
+    u.onerror = e => { d.textContent = `${tt('settings.oshibkaSinteza', { info, error: e.error })}`; };
     speechSynthesis.cancel();
     speechSynthesis.resume();
     speechSynthesis.speak(u);
-    setTimeout(() => { if (!started && d.textContent.endsWith('Говорю…')) d.textContent = `${info} ✗ Речь не началась за 5 с (speaking=${speechSynthesis.speaking}, pending=${speechSynthesis.pending}, paused=${speechSynthesis.paused}).`; }, 5000);
+    setTimeout(() => { if (!started && d.textContent.endsWith(tt('settings.govoryu2'))) d.textContent = `${tt('settings.rechNeNachalasZa', { info, speaking: speechSynthesis.speaking, pending: speechSynthesis.pending, paused: speechSynthesis.paused })}`; }, 5000);
   };
   if (mode) {
     $('#resetMode').onclick = () => { delete modeSettings[mode.id]; save('gt.modeSettings', modeSettings); renderSettings(mode.id); };
@@ -1665,8 +1665,8 @@ function renderSettings(modeId) {
     $('#exportBtn').onclick = async () => {
       try {
         const r = await exportData();
-        msg.textContent = r === 'cancel' ? 'Сохранение отменено.' : r === 'app' ? '✅ Файл сохранён туда, куда ты выбрал. Перенеси его на другое устройство и нажми там «Импорт».' : '✅ Файл сохранён в «Загрузки». Перенеси его на другое устройство и нажми там «Импорт».';
-      } catch (err) { msg.textContent = `✗ Не получилось сохранить: ${err.message}`; }
+        msg.textContent = r === 'cancel' ? tt('settings.sohranenieOtmeneno') : r === 'app' ? tt('settings.faylSohranenTudaKuda') : tt('settings.faylSohranenVZagruzki');
+      } catch (err) { msg.textContent = `${tt('settings.nePoluchilosSohranit', { message: err.message })}`; }
     };
     $('#importBtn').onclick = () => $('#importFile').click();
     $('#importFile').onchange = async e => {
@@ -1674,28 +1674,28 @@ function renderSettings(modeId) {
       if (!f) return;
       try {
         const text = await f.text();
-        const override = confirm('Прогресс будет объединён с текущим — ничего не сотрётся.\n\nНастройки: OK — взять из файла, Отмена — оставить текущие (из файла добавятся только недостающие).');
+        const override = confirm(tt('settings.progressBudetObedinenS'));
         const extra = await importData(text, override);
-        msg.textContent = `✅ Импорт выполнен${extra ? ` (${extra})` : ''}. Перезагружаю…`;
+        msg.textContent = `${tt('settings.importVypolnenPerezagruzhayu', { v: extra ? ` (${extra})` : '' })}`;
         setTimeout(() => location.reload(), extra ? 2000 : 800);
       } catch (err) {
-        msg.textContent = `✗ Не получилось: ${err.message}`;
+        msg.textContent = `${tt('settings.nePoluchilos', { message: err.message })}`;
       }
       e.target.value = '';
     };
     const undo = $('#undoImport');
     if (undo) undo.onclick = () => {
-      if (!confirm('Вернуть всё как было до последнего импорта?')) return;
+      if (!confirm(tt('settings.vernutVseKakBylo'))) return;
       try {
         const b = JSON.parse(localStorage.getItem('gt.backup'));
         for (const k of IO_KEYS) localStorage.removeItem(k);
         for (const [k, v] of Object.entries(b)) save(k, v);
         localStorage.removeItem('gt.backup');
         location.reload();
-      } catch { msg.textContent = '✗ Резервная копия повреждена'; }
+      } catch { msg.textContent = tt('settings.rezervnayaKopiyaPovrezhdena'); }
     };
     $('#reset').onclick = () => {
-      if (!confirm('Сбросить статистику и прогресс?')) return;
+      if (!confirm(tt('settings.sbrositStatistikuIProgress'))) return;
       for (const k in stats) delete stats[k];
       for (const k in items) delete items[k];
       save('gt.stats', stats);

@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 import { unzipSync, zipSync } from './vendor/fflate.mjs';
 import { zstdRaw, unzstd } from './zstd.js';
 import { pb, pbStr, pbInt, PbWriter } from './proto.js';
@@ -8,19 +9,19 @@ const td = new TextDecoder();
 
 export function readPackage(bytes) {
   let files;
-  try { files = unzipSync(bytes); } catch { throw new PackageError('Это не архив Anki (.apkg/.colpkg)'); }
+  try { files = unzipSync(bytes); } catch { throw new PackageError(tt('ankiPkg.td.etoNeArhivAnki')); }
   const meta = files.meta ? pb(files.meta) : null;
   const version = meta ? pbInt(meta, 1) : files['collection.anki21'] ? 2 : 1;
   if (version !== 3) {
     if (files['collection.anki21b']) return readPackageLatest(files);
-    throw new PackageError('Файл в старом формате Anki (до 2.1.50). Экспортируй его заново без галки «Поддержка старых версий Anki» — AnkiDroid и Anki на компьютере так делают по умолчанию.');
+    throw new PackageError(tt('ankiPkg.td.faylVStaromFormate'));
   }
   return readPackageLatest(files);
 }
 
 function readPackageLatest(files) {
   const col = files['collection.anki21b'];
-  if (!col) throw new PackageError('В архиве нет коллекции');
+  if (!col) throw new PackageError(tt('ankiPkg.readPackageLatest.vArhiveNetKollektsii'));
   const media = [];
   if (files.media) {
     const raw = unzstd(files.media);

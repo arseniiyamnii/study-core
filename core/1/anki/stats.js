@@ -1,3 +1,4 @@
+import { t as tt, plural as tPlural } from '../i18n.js';
 const TIME_KEY = 'gt.anki.time';
 const FAST_KEY = 'gt.anki.fast';
 const AGAIN_KEY = 'gt.anki.again';
@@ -33,28 +34,28 @@ export function todayTime(accId) {
 
 const fmtDur = (ms) => {
   const m = Math.round(ms / 60000);
-  if (m < 1) return `${Math.max(1, Math.round(ms / 1000))} с`;
-  if (m < 60) return `${m} мин`;
-  return `${Math.floor(m / 60)} ч ${m % 60} мин`;
+  if (m < 1) return `${tt('fmtGap.s2', { v: Math.max(1, Math.round(ms / 1000)) })}`;
+  if (m < 60) return `${tt('fmtMin.min', { m })}`;
+  return `${tt('ankiStats.fmtDur.chMin', { v: Math.floor(m / 60), v2: m % 60 })}`;
 };
-const fmtSec = (ms) => (ms < 10000 ? (ms / 1000).toFixed(1).replace('.', ',') : Math.round(ms / 1000)) + ' с';
-const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+const fmtSec = (ms) => (ms < 10000 ? (ms / 1000).toFixed(1).replace('.', ',') : Math.round(ms / 1000)) + tt('ankiStats.fmtSec.s');
+const plural = (n, a, b, c) => tPlural(n, a, b, c);
 
 export function timeLine(accId) {
   const t = todayTime(accId);
-  if (!t.n) return '⏱ Сегодня в Anki ещё не занимался';
-  return `⏱ Сегодня: <b>${fmtDur(t.total)}</b> · ${t.n} ${plural(t.n, 'карточка', 'карточки', 'карточек')} · ~${fmtSec(t.per)} на карточку${t.cut ? ` <span class="muted">(${t.cut} ${plural(t.cut, 'зависшая заменена', 'зависшие заменены', 'зависших заменены')} средним)</span>` : ''}`;
+  if (!t.n) return tt('ankiStats.plural.segodnyaVAnkiEsche');
+  return `${tt('ankiStats.plural.segodnya')} <b>${fmtDur(t.total)}</b> ${tt('ankiStats.plural.naKartochku', { n: t.n, v: plural(t.n, tt('startExam.kartochka'), tt('startExam.kartochki'), tt('startExam.kartochek')), v2: fmtSec(t.per), v3: t.cut ? ` <span class="muted">${tt('ankiStats.plural.srednim', { cut: t.cut, v: plural(t.cut, tt('ankiStats.plural.zavisshayaZamenena'), tt('ankiStats.plural.zavisshieZameneny'), tt('ankiStats.plural.zavisshihZameneny')) })}</span>` : '' })}`;
 }
 
 export function forecastLine(left, introduced, days = 7, approx = false) {
   const a = approx ? '≈' : '';
-  if (!left) return '📈 Новых карточек не осталось — все уже в повторениях';
+  if (!left) return tt('ankiStats.plural.novyhKartochekNeOstalos');
   const pace = introduced / days;
-  if (!pace) return `📈 Новых: ${a}${left} · за ${days} дней новых не брал — прогноз появится, когда начнёшь`;
+  if (!pace) return `${tt('ankiStats.plural.novyhZaDneyNovyh', { a, left, days })}`;
   const d = Math.ceil(left / pace);
   const end = new Date(Date.now() + d * 864e5).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', ...(d > 300 ? { year: 'numeric' } : {}) });
   const p = pace >= 10 ? Math.round(pace) : pace.toFixed(1).replace('.', ',');
-  return `📈 Новых: ${a}${left} · темп ${p} в день → всё уйдёт в повторения через <b>~${d} ${plural(d, 'день', 'дня', 'дней')}</b> (к ${end})`;
+  return `${tt('ankiStats.plural.novyhTempVDen', { a, left, p })} <b>~${d} ${plural(d, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney'))}</b> ${tt('ankiStats.plural.k', { end })}`;
 }
 
 export function fastCfg() {
@@ -106,22 +107,22 @@ export function readTime(html, answer = false, mul = fastCfg().read) {
   }
   return Math.min(15000, Math.round(ms * mul));
 }
-const readLabel = (m) => (+m ? `×${(+m).toFixed(2).replace(/0$/, '').replace('.', ',')} · фраза из 6 слов ≈ ${(readTime('Καλημέρα σας, πώς είστε σήμερα φίλε', false, +m) / 1000).toFixed(1).replace('.', ',')} с` : 'не добавлять');
+const readLabel = (m) => (+m ? `${tt('ankiStats.readLabel.frazaIz6Slov', { v: (+m).toFixed(2).replace(/0$/, '').replace('.', ','), v2: (readTime('Καλημέρα σας, πώς είστε σήμερα φίλε', false, +m) / 1000).toFixed(1).replace('.', ',') })}` : tt('ankiStats.readLabel.neDobavlyat'));
 
 export function fastPrefsHtml() {
   const c = fastCfg();
-  return `<h3>Кнопка «Отлично» на время</h3>
-    <label class="row"><input type="checkbox" id="fastOn" ${c.on ? 'checked' : ''}> Показывать на повторениях</label>
-    <label>Таймер: <b id="fastV">${c.sec.toFixed(1).replace('.', ',')} с</b>
+  return `<h3>${tt('ankiStats.readLabel.knopkaOtlichnoNaVremya')}</h3>
+    <label class="row"><input type="checkbox" id="fastOn" ${c.on ? 'checked' : ''}> ${tt('ankiStats.readLabel.pokazyvatNaPovtoreniyah')}</label>
+    <label>${tt('ankiStats.readLabel.taymer')} <b id="fastV">${tt('fmtGap.s2', { v: c.sec.toFixed(1).replace('.', ',') })}</b>
       <input type="range" id="fastSec" min="1" max="10" step="0.2" value="${c.sec}">
     </label>
-    <label>Время на чтение, когда нет звука: <b id="fastReadV">${readLabel(c.read)}</b>
+    <label>${tt('ankiStats.readLabel.vremyaNaChtenieKogda')} <b id="fastReadV">${readLabel(c.read)}</b>
       <input type="range" id="fastRead" min="0" max="4" step="0.25" value="${c.read}">
     </label>
-    <p class="hint">Только для повторений, которые сегодня показаны впервые (не для новых и не для тех, что сегодня уже были «Снова»). Таймер стартует, когда на лицевой стороне доиграл звук, или когда перевернул карточку — что раньше. Если сторона карточки без звука, к таймеру добавляется время на чтение — тем больше, чем длиннее текст (греческий считается медленнее). Двигай ползунок под свою скорость чтения. Пока таймер идёт, свайп вправо — «Отлично», а «Хорошо» можно нажать кнопкой. Настройка общая для всех блоков Anki.</p>`;
+    <p class="hint">${tt('ankiStats.readLabel.timerHint')}</p>`;
 }
 export function bindFastPrefs(root) {
   root.querySelector('#fastOn').onchange = (e) => setFast('on', e.target.checked);
   root.querySelector('#fastRead').oninput = (e) => { setFast('read', +e.target.value); root.querySelector('#fastReadV').textContent = readLabel(e.target.value); };
-  root.querySelector('#fastSec').oninput = (e) => { setFast('sec', +e.target.value); root.querySelector('#fastV').textContent = `${(+e.target.value).toFixed(1).replace('.', ',')} с`; };
+  root.querySelector('#fastSec').oninput = (e) => { setFast('sec', +e.target.value); root.querySelector('#fastV').textContent = `${tt('fmtGap.s2', { v: (+e.target.value).toFixed(1).replace('.', ',') })}`; };
 }

@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 import { fsrs, generatorParameters, Rating, State } from './vendor/ts-fsrs.mjs';
 
 const DAY = 86400;
@@ -128,13 +129,13 @@ export function previewIntervals(card, ctx, useFsrs) {
 }
 
 export function fmt(secs) {
-  if (secs < 60) return '<1 мин';
-  if (secs < 3600) return Math.round(secs / 60) + ' мин';
-  if (secs < DAY) return Math.round(secs / 3600) + ' ч';
+  if (secs < 60) return tt('fmtMin.1Min');
+  if (secs < 3600) return Math.round(secs / 60) + tt('ankiSched.reviewKind.min');
+  if (secs < DAY) return Math.round(secs / 3600) + tt('ankiSched.reviewKind.ch');
   const d = Math.round(secs / DAY);
-  if (d < 30) return d + ' дн';
-  if (d < 365) return (d / 30).toFixed(1) + ' мес';
-  return (d / 365).toFixed(1) + ' г';
+  if (d < 30) return d + tt('ankiSched.reviewKind.dn');
+  if (d < 365) return (d / 30).toFixed(1) + tt('ankiSched.reviewKind.mes');
+  return (d / 365).toFixed(1) + tt('ankiSched.reviewKind.g');
 }
 
 export { Rating };

@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 import { course } from '../ctx.js';
 import { canNotify, notifier } from '../native.js';
 import { pickMsg, rarityOf, msgOn } from '../cheer/cheer.js';
@@ -49,7 +50,7 @@ export async function notifyPermission(ask = false) {
 }
 
 const SLOTS_KEY = 'gt.notify.slots';
-const NOTIFY_DEFAULT = { todo: { title: 'Напоминалка 🔔', body: 'Норма дня ещё не сделана.' }, done: { title: 'Норма сделана ✅', body: 'Можно отдыхать или сделать ещё круг.' } };
+const NOTIFY_DEFAULT = { todo: { title: tt('notify.notify_default.napominalka'), body: tt('notify.notify_default.normaDnyaEscheNe') }, done: { title: tt('notify.notify_default.normaSdelana'), body: tt('notify.notify_default.mozhnoOtdyhatIliSdelat') } };
 function slotMsg(slots, key, kind, list, at) {
   const old = slots[key];
   const cur = old && list?.find((m) => m.title === old.title && m.body === old.body);
@@ -102,7 +103,7 @@ export async function testNotify() {
   if ((await notifyPermission(true)) !== 'granted') return false;
   const p = pack || (await refreshPack()) || {};
   const m = pickMsg('notifyTodo', p.todo);
-  const c = m ? decorate(m) : { title: 'Проверка', body: 'Уведомления работают' };
+  const c = m ? decorate(m) : { title: tt('notify.run.proverka'), body: tt('notify.run.uvedomleniyaRabotayut') };
   await notifier().schedule({ notifications: [{ id: BASE_ID + 99, title: c.title, body: c.body, autoCancel: true, schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] });
   return true;
 }

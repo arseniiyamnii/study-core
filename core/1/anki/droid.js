@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n.js';
 const PKG = 'com.ichi2.anki';
 const BASE = `content://${PKG}.flashcards`;
 
@@ -30,8 +31,8 @@ const key = (c) => `${c.nid}:${c.ord}`;
 
 function wrap(e) {
   const m = String(e?.message || e);
-  if (/SecurityException|permission/i.test(m)) return new DroidError('AnkiDroid не дал доступ. Разреши приложению «Учёба» доступ к базе AnkiDroid (кнопка ниже или Настройки Android → Приложения → Учёба → Разрешения).');
-  if (/storage is not configured|NullPointer|Unknown URI|Failed to find provider|IllegalArgument.*Unknown/i.test(m)) return new DroidError('AnkiDroid не отвечает. Открой AnkiDroid один раз, чтобы он загрузил коллекцию, и вернись.');
+  if (/SecurityException|permission/i.test(m)) return new DroidError(tt('ankiDroid.wrap.ankidroidNeDalDostup'));
+  if (/storage is not configured|NullPointer|Unknown URI|Failed to find provider|IllegalArgument.*Unknown/i.test(m)) return new DroidError(tt('ankiDroid.wrap.ankidroidNeOtvechaetOtkroy'));
   return new DroidError('AnkiDroid: ' + m);
 }
 
