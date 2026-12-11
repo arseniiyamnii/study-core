@@ -436,3 +436,16 @@ a.overall:active { transform: scale(.99); }
 .cards .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .cards .row.sub { padding-left: 28px; }
 .cards small { color: var(--muted); margin-left: auto; }
+.tier .frz { color: #3a8ee6; letter-spacing: -2px; opacity: .9; }
+.cal { margin: 8px 0 16px; }
+.calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.calhead b { text-transform: capitalize; }
+.calhead button { min-width: 44px; padding: 4px 10px; border: 1px solid #8884; border-radius: 10px; background: transparent; color: inherit; font-size: 20px; }
+.calhead button:disabled { opacity: .25; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.calgrid .wd { text-align: center; font-size: 11px; opacity: .6; font-style: normal; }
+.cday { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 42px; padding: 2px 0; border-radius: 8px; background: #8881; font-size: 18px; line-height: 1.1; }
+.cday small { font-size: 10px; opacity: .6; }
+.cday.now { outline: 2px solid #1f5fa8; }
+.cday.future { opacity: .35; }
+.cday sup.frz { position: absolute; top: 1px; right: 3px; font-size: 10px; }

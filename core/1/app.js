@@ -218,12 +218,68 @@ function bumpDay() {
   else { clearTimeout(bumpDay.t); bumpDay.t = setTimeout(pushWidget, 3000); }
   return hit.length ? hit[hit.length - 1] : false;
 }
-function streak(key = 'fire') {
-  const d = new Date();
-  if ((days[dayKey(d)] || 0) < dayGoal(d, key)) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while ((days[dayKey(d)] || 0) >= dayGoal(d, key)) { n++; d.setDate(d.getDate() - 1); }
-  return n;
+const FREEZE_MAX = 3;
+const FREEZE_FROM = '2026-12-11';
+const walkCache = {};
+function streakWalk(key = 'fire') {
+  const today = dayKey();
+  const ks = Object.keys(days).sort();
+  const sig = `${today}|${days[today] || 0}|${ks.length}|${ks[0]}`;
+  if (walkCache[key]?.sig === sig) return walkCache[key];
+  const marks = {};
+  let n = 0, bank = 0;
+  if (ks.length) {
+    for (const d = new Date(`${ks[0]}T12:00`); dayKey(d) <= today; d.setDate(d.getDate() + 1)) {
+      const k = dayKey(d);
+      if ((days[k] || 0) >= dayGoal(d, key)) { n++; bank = Math.min(FREEZE_MAX, bank + 1); marks[k] = 'hit'; }
+      else if (k === today) break;
+      else if (k >= FREEZE_FROM && n > 0 && bank > 0) { bank--; marks[k] = 'freeze'; }
+      else { n = 0; bank = 0; }
+    }
+  }
+  return (walkCache[key] = { sig, n, bank, marks });
+}
+const streak = (key = 'fire') => streakWalk(key).n;
+const freezes = (key = 'fire') => streakWalk(key).bank;
+let calMonth = null;
+function calendarHtml() {
+  const today = dayKey();
+  const first = Object.keys(days).sort()[0] || today;
+  const walks = TIERS.map(t => [t, streakWalk(t.key).marks]);
+  const cur = calMonth || today.slice(0, 7);
+  const [y, m] = cur.split('-').map(Number);
+  const start = new Date(y, m - 1, 1, 12);
+  const cells = [];
+  for (let i = 0; i < (start.getDay() + 6) % 7; i++) cells.push('<i></i>');
+  for (const d = new Date(start); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d);
+    const hit = walks.filter(([, mk]) => mk[k] === 'hit').map(([t]) => t).pop();
+    const frozen = walks.filter(([t, mk]) => mk[k] === 'freeze' && (!hit || TIERS.indexOf(t) > TIERS.indexOf(hit))).map(([t]) => t);
+    const mark = hit ? fireIcon(hit.key) : frozen.length ? '<span class="frz">❄️</span>' : '';
+    const badge = hit && frozen.length ? '<sup class="frz">❄</sup>' : '';
+    const tip = [hit ? hit.name : '', ...frozen.map(t => tt('calendar.frozenTier', { name: t.name }))].filter(Boolean).join(', ');
+    cells.push(`<span class="cday${k === today ? ' now' : ''}${k > today ? ' future' : ''}" title="${esc(tip)}"><small>${d.getDate()}</small>${mark}${badge}</span>`);
+  }
+  const prev = new Date(y, m - 2, 1, 12), next = new Date(y, m, 1, 12);
+  const pk = dayKey(prev).slice(0, 7), nk = dayKey(next).slice(0, 7);
+  const monthName = `${start.toLocaleDateString(tt('calendar.locale'), { month: 'long' })} ${y}`;
+  const wd = tt('calendar.weekdays').split(',');
+  return `<div class="cal" id="cal">
+    <div class="calhead"><button data-cal="${pk}" ${pk < first.slice(0, 7) ? 'disabled' : ''}>‹</button><b>${esc(monthName)}</b><button data-cal="${nk}" ${nk > today.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="calgrid">${wd.map(w => `<i class="wd">${esc(w)}</i>`).join('')}${cells.join('')}</div>
+    <p class="hint">${tt('calendar.legend', { fire: fireIcon('fire'), blue: fireIcon('blue'), black: fireIcon('black') })}</p>
+    <p class="hint">${tt('calendar.rules', { max: FREEZE_MAX })}</p>
+  </div>`;
+}
+function bindCalendar(root) {
+  root.querySelector('#cal')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-cal]');
+    if (!b || b.disabled) return;
+    calMonth = b.dataset.cal;
+    const box = root.querySelector('#cal');
+    box.outerHTML = calendarHtml();
+    bindCalendar(root);
+  });
 }
 function ankiDone() {
   const today = dayKey();
@@ -311,7 +367,7 @@ function overallHtml() {
   const total = wsum ? sum / wsum : 0;
   const forecast = forecastText(total);
   const st = streak(), today = days[dayKey()] || 0;
-  const fires = TIERS.map(t => { const n = streak(t.key), g = dayGoal(new Date(), t.key); return `<span class="tier" title="${tt('overallHtml.otSrednego', { name: t.name, v: Math.round(t.frac * 100) })}">${fireIcon(t.key)} <b>${n}</b> <small>${today >= g ? '✓' : `${today}/${g}`}</small></span>`; }).join('');
+  const fires = TIERS.map(t => { const n = streak(t.key), g = dayGoal(new Date(), t.key); const fz = freezes(t.key); return `<span class="tier" title="${tt('overallHtml.otSrednego', { name: t.name, v: Math.round(t.frac * 100) })} · ${tt('freeze.title', { n: fz, max: FREEZE_MAX })}">${fireIcon(t.key)} <b>${n}</b> <small>${today >= g ? '✓' : `${today}/${g}`}</small> <small class="frz">${'❄'.repeat(fz) || '·'}</small></span>`; }).join('');
   const pctS = `${total > 0 && total < 0.01 ? '<1' : Math.floor(total * 100)}%`;
   return `<a class="overall" href="#/stats">
     <div class="ovtop"><b>${tt('overallHtml.yazykProydenNa', { pctS })}</b><span>${tt('overallHtml.podryad', { st, v: plural(st, tt('forecastText.den'), tt('forecastText.dnya'), tt('forecastText.dney')) })}</span></div>
@@ -1448,6 +1504,7 @@ function confuseStatsHtml() {
 }
 
 function renderStats() {
+  calMonth = null;
   title.textContent = tt('stats.statistika');
   const act = activity();
   const today = actDay();
@@ -1487,6 +1544,8 @@ function renderStats() {
   const t0 = totalsOf(today);
   view.innerHTML = overallHtml().replace('<a class="overall" href="#/stats">', '<div class="overall">').replace(/<div class="ovmore">.*?<\/div>\s*<\/a>/s, '</div>')
     + `<section class="stats">
+      <h3>${tt('calendar.head')}</h3>
+      ${calendarHtml()}
       ${statRow(tt('stats.vremyaZanyatiy'), t0.ms, k => totalsOf(k).ms, firstAct, fmtMin)}
       ${statRow(tt('stats.pravilnyhOtvetovVTrenazhere'), days[dayKey()] || 0, k => days[k] || 0, firstDay, fmtNum)}
       ${statRow(tt('stats.kartochekAnki'), t0.ankiN, k => totalsOf(k).ankiN, firstAct, fmtNum)}
@@ -1501,6 +1560,7 @@ function renderStats() {
       ${allTime ? `<h3>${tt('stats.trenazherZaVseVremya')}</h3><table class="sttab"><tr><th></th><th>${tt('stats.otvetov')}</th><th>${tt('stats.verno')}</th><th>${tt('stats.vyucheno')}</th></tr>${allTime}</table>` : ''}
     </section>
     <section><h2>${tt('collectionHtml.zalFraz')}</h2>${hallHtml()}</section>`;
+  bindCalendar(view);
 }
 
 const freqLabel = v => (+v ? `×${(+v).toFixed(1).replace('.', ',')}` : tt('freqLabel.vyklyuchen'));

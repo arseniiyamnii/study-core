@@ -578,4 +578,11 @@ export default {
   "anki.droidDecks.filtr": "фильтр",
   "anki.droidStudy.beruKartochkuIzAnkidroid": "Беру карточку из AnkiDroid…",
   "anki.droidSettings.spisokKolodNedostupen": "Список колод недоступен",
+  'freeze.title': 'заморозок: {n} из {max}',
+  'calendar.head': '📅 Календарь стрика',
+  'calendar.locale': 'ru-RU',
+  'calendar.weekdays': 'пн,вт,ср,чт,пт,сб,вс',
+  'calendar.frozenTier': '{name}: заморозка',
+  'calendar.legend': 'В клетке — самый сильный огонь за день: {fire} огонь, {blue} синий, {black} чёрный. ❄️ — день спасла заморозка, маленькая ❄ — заморозка ушла на более сильный огонь.',
+  'calendar.rules': 'Каждый день с огнём даёт одну заморозку, максимум {max}. Пропущенный день съедает заморозку, стрик сохраняется, но не растёт. Если заморозок нет, стрик сгорает. Заморозки считаются отдельно для каждого огня.',
 };
