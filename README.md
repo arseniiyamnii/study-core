@@ -59,6 +59,8 @@ await boot('course.json');
 | `help`, `release`, `feedback` | Справка, `app-release.json` для APK, ссылка на issues |
 | `exercises` | Список упражнений, см. ниже |
 
+Колода для `deck` — обычный `.apkg`. Колоду курса greek-trainer собирает генератор `phrasebook/` из приватного репозитория https://github.com/arseniiyamnii/anki-generators, там же описано, как её обновить.
+
 Упражнение:
 
 ```json
